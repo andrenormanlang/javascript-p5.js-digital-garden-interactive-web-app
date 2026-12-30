@@ -2646,7 +2646,12 @@ function setup() {
     await Tone.start();
     removeEventListener("click", startInteraction);
     removeEventListener("touchstart", startInteraction);
-    initializeAudioAndPlants();
+    if (!ambientSynth) await initializeAudio();
+
+    // Plant the first flowers, and keep any that were added with this click
+    const earlyPlants = plants;
+    resetGarden();
+    plants.push(...earlyPlants);
   };
 
   addEventListener("click", startInteraction);
@@ -2732,6 +2737,9 @@ function drawGrass() {
 function draw() {
   background(220, 30, 15);
 
+  // The colors of rainbows, auroras and weather are RGB, everything else is HSB
+  colorMode(RGB, 255);
+
   // Update and display active rainbows FIRST so they are in the background
   for (let i = activeRainbows.length - 1; i >= 0; i--) {
     activeRainbows[i].update();
@@ -2754,11 +2762,15 @@ function draw() {
     }
   }
 
+  colorMode(HSB, 360, 100, 100, 100);
+
   // Draw grass
   drawGrass();
 
   // Draw weather effects
+  colorMode(RGB, 255);
   drawWeather();
+  colorMode(HSB, 360, 100, 100, 100);
 
   // Update and draw plants, handle plant lifecycle
   for (let i = plants.length - 1; i >= 0; i--) {
