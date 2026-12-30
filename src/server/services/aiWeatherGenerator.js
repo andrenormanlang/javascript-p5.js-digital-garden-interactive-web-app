@@ -1,7 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-// Initialize Gemini AI
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+import { askForJson } from "./gemini.js";
 
 const SYSTEM_PROMPT = `You are a creative weather AI that generates dynamic weather patterns for a garden environment. Generate weather that can affect plants in interesting ways.
 
@@ -35,32 +32,9 @@ const USER_PROMPT =
   "Generate an interesting weather event that will affect the garden plants. Make it visually striking and environmentally impactful.";
 
 async function generateWeather() {
-  try {
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash",
-    });
-
-    const result = await model.generateContent([
-      { text: SYSTEM_PROMPT },
-      { text: USER_PROMPT },
-    ]);
-
-    const response = result.response.text().trim();
-    const jsonMatch = response.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      throw new Error("No valid JSON found in response");
-    }
-
-    const weatherData = JSON.parse(jsonMatch[0]);
-
-    // Validate the weather data
-    validateWeatherData(weatherData);
-
-    return weatherData;
-  } catch (error) {
-    console.error("Error generating weather:", error);
-    throw error;
-  }
+  const data = await askForJson(SYSTEM_PROMPT, USER_PROMPT);
+  validateWeatherData(data);
+  return data;
 }
 
 function validateWeatherData(weatherData) {

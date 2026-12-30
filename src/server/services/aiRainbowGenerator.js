@@ -1,9 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { config } from "dotenv";
-
-config();
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+import { askForJson } from "./gemini.js";
 
 const SYSTEM_PROMPT_RAINBOW = `You are a creative cosmic AI that generates specifications for psychedelic rainbows with beautiful harmonic sounds. These rainbows are visual and auditory experiences.
 
@@ -236,60 +231,12 @@ function validateRainbowData(rainbowData) {
 }
 
 async function generateRainbow() {
-  try {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" }); // Consistent with your plant generator
-    const generationConfig = {
-      // temperature: 0.7, // Adjust for creativity vs. consistency
-      // topP: 0.9,
-      // topK: 40,
-      responseMimeType: "application/json", // Request JSON directly
-    };
-
-    const result = await model.generateContent(
-      [{ text: SYSTEM_PROMPT_RAINBOW }, { text: USER_PROMPT_RAINBOW }],
-      generationConfig
-    );
-
-    // Since we requested JSON, parse directly if the API supports it well.
-    // Otherwise, fall back to text parsing.
-    let responseText = result.response.text().trim();
-    let rainbowData;
-
-    try {
-      rainbowData = JSON.parse(responseText);
-    } catch (e) {
-      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        console.error("Raw AI Response (Rainbow):", responseText);
-        throw new Error(
-          "No valid JSON found in rainbow AI response after fallback."
-        );
-      }
-      rainbowData = JSON.parse(jsonMatch[0]);
-    }
-
-    console.log("Received raw rainbow data from AI:", rainbowData);
-
-    // Flatten the structure before validation if necessary, or validate nested.
-    // The updated validateRainbowData handles nesting.
-
-    const validationErrors = validateRainbowData(rainbowData);
-    if (validationErrors.length > 0) {
-      console.error(
-        "Rainbow Data Validation Failed. Errors:",
-        validationErrors
-      );
-      console.error("Problematic Rainbow Data:", rainbowData);
-      throw new Error(
-        `Validation failed for rainbow data: ${validationErrors.join("; ")}`
-      ); //  template literal
-    }
-
-    return rainbowData; // Return the (potentially nested) validated data
-  } catch (error) {
-    console.error("Error in generateRainbow:", error.message, error.stack);
-    throw error;
+  const data = await askForJson(SYSTEM_PROMPT_RAINBOW, USER_PROMPT_RAINBOW);
+  const errors = validateRainbowData(data);
+  if (errors.length > 0) {
+    throw new Error(`Invalid rainbow data: ${errors.join("; ")}`);
   }
+  return data;
 }
 
 export { generateRainbow };

@@ -25,59 +25,46 @@ An interactive digital garden that combines visual art, procedural animation, an
   - Layered sound composition
 
 - **AI Integration**:
-  - OpenAI-powered plant generation
+  - Plants, weather, rainbows and auroras made by Google Gemini
   - Intelligent plant characteristic mapping
   - Dynamic behavior patterns
   - Unique plant personalities
 
 ## Technologies Used
 
-- **Frontend**:
-  - P5.js (v2.0.2): Visual rendering and animation
-  - Tone.js (v15.1.22): Audio synthesis and music generation
-  - ML5.js (v1.2.1): Machine learning features
-
-- **Backend**:
-  - Bun.js: Runtime environment
-  - Express.js (v5.1.0): Web server
-  - OpenAI API (v4.102.0): AI plant generation
+- **Frontend**: p5.js (drawing and animation), Tone.js (sound), ml5.js
+- **Backend**: Express 5, Google Gemini (`@google/genai`)
+- **Hosting**: Vercel
 
 ## Project Structure
 
 ```text
 .
-├── public/               # Static files
-│   └── index.html       # Main HTML file
-├── src/
-│   ├── client/          # Frontend code
-│   │   ├── assets/      # Static assets
-│   │   │   └── libs/    # Client-side libraries
-│   │   ├── js/          # Client JavaScript
-│   │   │   ├── config.js
-│   │   │   └── sketch.js
-│   │   └── styles/      # CSS styling
-│   └── server/          # Backend code
-│       ├── app.js       # Express server
-│       └── services/    # Server services
-│           └── aiPlantGenerator.js
-├── package.json         # Project configuration
-└── README.md           # Documentation
+├── api/index.js          # Sends the API requests on Vercel to the Express app
+├── public/               # The website
+│   ├── index.html
+│   ├── js/sketch.js      # The garden
+│   └── styles/
+├── src/server/
+│   ├── app.js            # Express app: API and request limits
+│   └── services/         # What the AI is asked for, and the checks on its answers
+└── vercel.json
 ```
 
 ## Getting Started
 
 1. Clone the repository
 
-2. Install dependencies:
+2. Install the dependencies:
 
    ```bash
    bun install
    ```
 
-3. Create a `.env` file with your OpenAI API key:
+3. Copy `.env.example` to `.env` and add a key from [Google AI Studio](https://aistudio.google.com/apikey):
 
    ```env
-   OPENAI_API_KEY=your-api-key-here
+   GEMINI_API_KEY=your-api-key-here
    ```
 
 4. Start the development server:
@@ -88,37 +75,20 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
+## Deployment
+
+The project runs on Vercel. It needs one environment variable, `GEMINI_API_KEY`.
+`GEMINI_MODEL` is optional and replaces the default model, `gemini-3.5-flash-lite`.
+
 ## API Endpoints
 
-- **POST /api/generate-plant**
-  - Generates new AI-powered plants
-  - Rate limited to 50 requests per minute
-  - Supports batch generation (max 100 plants per request)
+- **POST /api/generate-plant**: new plants; `{ "quantity": 1 }` to `5`
+- **POST /api/generate-weather**
+- **POST /api/generate-rainbow**
+- **POST /api/generate-aurora**
 
-## Environment Requirements
-
-- Bun runtime
-- Modern web browser with Web Audio API support
-- Active internet connection for AI features
-- OpenAI API key
-
-## Development Scripts
-
-- `bun start`: Start the production server
-- `bun dev`: Start development server with hot reload
-
-## Dependencies
-
-```json
-{
-  "dotenv": "^16.5.0",
-  "express": "^5.1.0",
-  "ml5": "^1.2.1",
-  "openai": "^4.102.0",
-  "p5": "^2.0.2",
-  "tone": "^15.1.22"
-}
-```
+Each visitor can ask for 8 AI creations per minute, and all visitors together for 30.
+The count is kept in memory, so it is per running server.
 
 ## Performance Notes
 
@@ -143,5 +113,5 @@ This project is open source and available under the MIT License.
 ## Acknowledgments
 
 - Built with Bun and modern web technologies
-- Powered by OpenAI's API
+- Powered by Google Gemini
 - Special thanks to the P5.js and Tone.js communities

@@ -1,10 +1,5 @@
 // AI Aurora Borealis Generator
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { config } from "dotenv";
-
-config();
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+import { askForJson } from "./gemini.js";
 
 const SYSTEM_PROMPT_AURORA = `You are a mystical AI that generates specifications for psychedelic aurora borealis with ethereal harmonic sounds. These auroras are dynamic, flowing visual and auditory experiences that dance across the sky.
 
@@ -224,7 +219,7 @@ function validateAuroraData(auroraData) {
   check("soundProperties.oscillatorType", "enum", [
     "sine",
     "triangle",
-    "custom_aurora",
+    "sawtooth", "custom_aurora",
   ]);
   check(
     "soundProperties.durationSeconds",
@@ -248,49 +243,12 @@ function validateAuroraData(auroraData) {
 }
 
 async function generateAurora() {
-  try {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-    const generationConfig = {
-      responseMimeType: "application/json",
-    };
-
-    const result = await model.generateContent(
-      [{ text: SYSTEM_PROMPT_AURORA }, { text: USER_PROMPT_AURORA }],
-      generationConfig
-    );
-
-    let responseText = result.response.text().trim();
-    let auroraData;
-
-    try {
-      auroraData = JSON.parse(responseText);
-    } catch (e) {
-      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        console.error("Raw AI Response (Aurora):", responseText);
-        throw new Error(
-          "No valid JSON found in aurora AI response after fallback."
-        );
-      }
-      auroraData = JSON.parse(jsonMatch[0]);
-    }
-
-    console.log("Received raw aurora data from AI:", auroraData);
-
-    const validationErrors = validateAuroraData(auroraData);
-    if (validationErrors.length > 0) {
-      console.error("Aurora Data Validation Failed. Errors:", validationErrors);
-      console.error("Problematic Aurora Data:", auroraData);
-      throw new Error(
-        `Validation failed for aurora data: ${validationErrors.join("; ")}`
-      );
-    }
-
-    return auroraData;
-  } catch (error) {
-    console.error("Error in generateAurora:", error.message, error.stack);
-    throw error;
+  const data = await askForJson(SYSTEM_PROMPT_AURORA, USER_PROMPT_AURORA);
+  const errors = validateAuroraData(data);
+  if (errors.length > 0) {
+    throw new Error(`Invalid aurora data: ${errors.join("; ")}`);
   }
+  return data;
 }
 
 export { generateAurora };

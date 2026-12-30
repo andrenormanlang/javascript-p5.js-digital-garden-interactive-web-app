@@ -1,7 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-// Initialize Gemini AI
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+import { askForJson } from "./gemini.js";
 
 // Helper function to ensure integers
 function ensureInteger(value) {
@@ -171,57 +168,26 @@ Boolean parameter:
 const USER_PROMPT =
   "Generate a large, spectacular garden flower. Requirements:\n1) Include 3-5 different colors in your design\n2) Use large sizes (size array between [30-150])\n3) Make it tall (height array between [50-300])\n4) Include 4-7 MIDI notes between 48-84 in the scale array\n5) Include all lifecycle parameters (lifespan, growthRate, maturityAge, decayRate, resilience)\n6) Make sure all number arrays are properly formatted as JSON arrays, not strings.";
 
-async function generatePlant() {
-  try {
-    // Get the generative model (Gemini 2.5 Flash Preview)
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash",
-    });
-
-    // Generate content
-    const result = await model.generateContent([
-      { text: SYSTEM_PROMPT },
-      { text: USER_PROMPT },
-    ]);
-
-    const response = result.response.text().trim();
-
-    // Extract JSON from response (in case Gemini adds any extra text)
-    const jsonMatch = response.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      throw new Error("No valid JSON found in response");
-    }
-
-    const plantData = JSON.parse(jsonMatch[0]);
-
-    // Debug logging
-    console.log("Received plant data:", {
-      lifespan: plantData.lifespan,
-      maturityAge: plantData.maturityAge,
-      types: {
-        lifespan: typeof plantData.lifespan,
-        maturityAge: typeof plantData.maturityAge,
-      },
-    });
-
-    // Validate the plant data
-    const validationErrors = validatePlantData(plantData);
-    if (validationErrors.length > 0) {
-      throw new Error(
-        `Validation failed: ${validationErrors.join(
-          "; "
-        )}. Received values: ${JSON.stringify({
-          lifespan: plantData.lifespan,
-          maturityAge: plantData.maturityAge,
-        })}`
-      );
-    }
-
-    return plantData;
-  } catch (error) {
-    console.error("Error generating plant:", error);
-    throw error;
+// The garden draws flowers with hue (0-360), saturation (0-100) and brightness (0-100)
+function rgbToHsb([r, g, b]) {
+  const max = Math.max(r, g, b);
+  const range = max - Math.min(r, g, b);
+  let hue = 0;
+  if (range > 0) {
+    if (max === r) hue = ((g - b) / range + 6) % 6;
+    else if (max === g) hue = (b - r) / range + 2;
+    else hue = (r - g) / range + 4;
   }
+  return [hue * 60, max && (range / max) * 100, (max / 255) * 100].map(Math.round);
+}
+
+async function generatePlant() {
+  const data = await askForJson(SYSTEM_PROMPT, USER_PROMPT);
+  const errors = validatePlantData(data);
+  if (errors.length > 0) {
+    throw new Error(`Invalid plant data: ${errors.join("; ")}`);
+  }
+  return { ...data, colors: data.colors.map(rgbToHsb) };
 }
 
 export { generatePlant };
