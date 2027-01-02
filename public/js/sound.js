@@ -1,12 +1,13 @@
 // Plays the Voices of the plants and the Nature Sounds. Tone.js is loaded by the page.
 
-import { RECORDINGS, loudness } from "./nature.js";
+import { RECORDINGS, closeLoop, loudness } from "./nature.js";
 import { clamp } from "./random.js";
 import { Passes, VOICES, pitch } from "./voice.js";
 
 const QUIET = "sound-garden-quiet";
 const MOST_NOTES = 14; // At the same time
 const SHORTEST_GAP = 0.05; // Seconds between two notes
+const LOOP_START = 0.1; // Seconds into the file
 
 export class Sound {
   #notes = [];
@@ -76,10 +77,18 @@ export class Sound {
     });
     for (const [name, { file, loop, level }] of Object.entries(RECORDINGS)) {
       const volume = new Tone.Gain(loop ? 0 : level).connect(out);
-      const player = new Tone.Player({ url: `/assets/sounds/${file}`, onload: () => loop && player.start(), onerror: () => {} }).connect(volume);
-      if (loop) Object.assign(player, { loop: true, loopStart: 0.1, loopEnd: 0.1 + loop });
+      const player = new Tone.Player({ url: `/assets/sounds/${file}`, onload: () => loop && this.#startLoop(player, loop), onerror: () => {} }).connect(volume);
       (loop ? this.#loops : this.#once)[name] = { player, volume, level };
     }
+  }
+
+  #startLoop(player, seconds) {
+    const buffer = player.buffer.get();
+    const rate = buffer.sampleRate;
+    const start = Math.round(LOOP_START * rate);
+    for (let i = 0; i < buffer.numberOfChannels; i++) closeLoop(buffer.getChannelData(i), start, start + Math.round(seconds * rate), rate);
+    Object.assign(player, { loop: true, loopStart: LOOP_START, loopEnd: LOOP_START + seconds });
+    player.start();
   }
 
   // One note of a plant. strength is 0 to 1, side is -1 for the left and 1 for the right.

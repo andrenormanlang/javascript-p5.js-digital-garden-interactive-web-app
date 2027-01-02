@@ -4,7 +4,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 > The garden is being renewed on this branch. See the [plan](docs/garden-renewal-plan.md),
 > the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
-> Recordings of rain, wind, thunder and birds, and AI species, come in the next steps.
+> AI species and small animals come in the next step.
 
 ## Features
 
@@ -14,6 +14,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 - Four tools: the hand brushes, seeds plant any of the twelve species, the watering can revives dry, drooping plants, and the shears remove a plant (with undo)
 - Everything works with a mouse, a finger or the keyboard
 - Every species has its own voice: brushing a plant plays a soft note, lower for tall plants, in one calm scale that changes with the time of day
+- Recordings of rain, wind, thunder, birds, crickets and owls follow the weather and the time of day (see [CREDITS.md](CREDITS.md))
 - The light follows your own clock, from dawn to a night with moon and stars, or the hour you choose
 - Sun, wind, rain, storm and fog change by themselves or as you choose; rain waters the plants
 - A rainbow when the sun returns after rain, and an aurora on some clear nights

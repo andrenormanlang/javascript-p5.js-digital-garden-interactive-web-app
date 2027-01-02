@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { lightAt } from "../public/js/light.js";
-import { RECORDINGS, loudness } from "../public/js/nature.js";
+import { RECORDINGS, closeLoop, loudness } from "../public/js/nature.js";
 import { Plant } from "../public/js/plant.js";
 import { SPECIES } from "../public/js/species/index.js";
 import { Passes, VOICES, pitch } from "../public/js/voice.js";
@@ -55,6 +55,16 @@ test("the sounds follow the weather and the hour", () => {
   expect(mixAt(0.5, "sun").crickets).toBeGreaterThan(0.9);
   expect(mixAt(0.5, "sun").birds).toBe(0);
   expect(mixAt(13, "sun", true).water).toBe(1);
+});
+
+test("a loop ends where it begins", () => {
+  const samples = Float32Array.from({ length: 2000 }, (_, i) => Math.sin(i * 0.05) + (i > 1000 ? 0.4 : 0));
+  const before = samples.slice();
+  closeLoop(samples, 200, 1900, 2000);
+  expect(samples[1899]).toBeCloseTo(samples[199], 5);
+  expect(samples.slice(0, 1800)).toEqual(before.slice(0, 1800));
+  const steps = Array.from({ length: 99 }, (_, i) => Math.abs(samples[1801 + i] - samples[1800 + i]));
+  expect(Math.max(...steps)).toBeLessThan(0.1);
 });
 
 test("every recording is in the project and credited", async () => {

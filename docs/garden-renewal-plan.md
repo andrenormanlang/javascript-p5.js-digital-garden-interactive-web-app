@@ -84,7 +84,7 @@ All on one branch with a Vercel preview. The live site stays as it is until the 
 2. The other 9 species, drooping, saving. Done.
 3. Light, Garden Time, weather, rainbow, aurora. The sky button and its panel came with this step. Rain waters the plants. Done.
 4. Tools and controls. Small screens have room for 20 plants, large ones for 60. The sound button comes with the sound. Done.
-5. Voices and recordings. The voices and the sound button are done. The recordings wait for a download by hand, because BigSoundBank asks that scripts and AI assistants do not fetch its audio files.
+5. Voices and recordings. All recordings come from BigSoundBank and were downloaded by hand, as the site asks. The bees come with the wildlife. Done.
 6. Wildlife, AI species, discoveries.
 7. Tests on phone and computer, then the live site.
 
