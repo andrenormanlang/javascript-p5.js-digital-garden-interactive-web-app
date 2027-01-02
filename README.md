@@ -2,7 +2,7 @@
 
 An interactive digital garden that combines visual art, procedural animation, and generative sound.
 
-> The garden is being renewed on this branch. See the [plan](docs/garden-renewal-plan.md),
+> Background: the [plan](docs/garden-renewal-plan.md),
 > the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
 
 ## Features
