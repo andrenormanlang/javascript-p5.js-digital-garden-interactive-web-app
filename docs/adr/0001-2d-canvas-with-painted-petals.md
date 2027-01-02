@@ -1,6 +1,6 @@
 # 2D canvas with painted petals, not WebGL
 
-The garden draws on p5.js's 2D canvas. Each flower, leaf, stem and root is painted once into an off-screen image, in a background worker, then only moved, turned and scaled; light and weather are added with a shader filter over the finished picture. WebGL looks like the obvious choice for a garden full of moving shapes, but p5.js rebuilds every curved shape on each frame there, which is far too slow.
+The garden draws on p5.js's 2D canvas. Each flower, leaf, stem and root is painted once into an off-screen image, in a background worker, then only moved, turned and scaled; light and weather are laid over it in layers (see the update for step 3). WebGL looks like the obvious choice for a garden full of moving shapes, but p5.js rebuilds every curved shape on each frame there, which is far too slow.
 
 Measured on 2 January 2027 with p5.js 2.4.0, 60 flowers of 24 petals, 1400 x 800 pixels, Intel Iris Xe graphics:
 
@@ -24,6 +24,10 @@ Measured over 20 seconds on the same computer, 1440 x 860 points, in frames per 
 | 24 plants | not measured over time | 60 |
 
 Empty margins are cut off every picture, and `pace.js` lowers the sharpness of the plants when a device stays below 50 frames per second. Measure speed for at least 20 seconds.
+
+## Update, step 3: light without a shader filter
+
+Sky, land and plants are separate layers. Land and plants are multiplied with one colour that follows the hour and the weather, and the sky is painted small and shown large. This gave the wanted look without p5.js's shader filters, and it also works without WebGL. The layers are only painted again when the light has visibly changed, at most 12 times per second. The sun and the moon stay on the left half of the sky, because the petals are painted with light from the left. With 60 plants in a storm at double sharpness it runs at 60 frames per second over 20 seconds.
 
 ## Considered Options
 

@@ -1,14 +1,14 @@
-// The landscape: sky, hills, ground and grass. It is painted once for each window size.
+// The landscape: hills, ground and grass. It is painted once for each window size; the sky above it stays empty.
 
 import { clamp, cloudNoise, makeRandom, mix, noise, smooth } from "./random.js";
 
-const layer = (width, height) => {
+export const layer = (width, height) => {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width));
   canvas.height = Math.max(1, Math.round(height));
   return [canvas, canvas.getContext("2d")];
 };
-const gradient = (ctx, y0, y1, stops) => {
+export const gradient = (ctx, y0, y1, stops) => {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
   stops.forEach(([at, color]) => g.addColorStop(at, color));
   return g;
@@ -22,10 +22,9 @@ export class Meadow {
     this.horizon = height * 0.44;
     // Plants are smaller on small screens
     this.plantScale = clamp(Math.min(height / 720, 0.6 + width / 2100), 0.68, 1.4);
-    this.back = this.paintBack();
+    this.land = this.paintLand();
     this.blades = this.paintBlades();
     this.tufts = this.plantGrass();
-    this.light = this.paintLight();
   }
 
   // Where a plant stands: depth 0 is far away, 1 is close
@@ -34,21 +33,11 @@ export class Meadow {
     return { x: mix(0.05, 0.95, across) * this.width, y, scale: this.plantScale * mix(0.56, 1.08, depth) };
   }
 
-  paintBack() {
+  paintLand() {
     const { width: w, height: h, horizon } = this;
     const [canvas, ctx] = layer(w * this.density, h * this.density);
     ctx.scale(this.density, this.density);
     const random = makeRandom(12);
-
-    ctx.fillStyle = gradient(ctx, 0, horizon, [[0, "#7fb0d6"], [0.55, "#b7d3e2"], [1, "#f4ead4"]]);
-    ctx.fillRect(0, 0, w, h);
-    const sun = ctx.createRadialGradient(w * 0.16, horizon * 0.2, 0, w * 0.16, horizon * 0.2, Math.max(w, h) * 0.55);
-    sun.addColorStop(0, "rgba(255,246,218,0.95)");
-    sun.addColorStop(0.12, "rgba(255,240,205,0.5)");
-    sun.addColorStop(1, "rgba(255,236,200,0)");
-    ctx.fillStyle = sun;
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(this.paintClouds(), 0, 0, w, horizon);
 
     // Hills, paler with distance
     const hills = [
@@ -137,32 +126,6 @@ export class Meadow {
     return canvas;
   }
 
-  paintClouds() {
-    const w = 420;
-    const h = Math.max(60, Math.round((w * this.horizon) / this.width));
-    const [canvas, ctx] = layer(w, h);
-    const pixels = ctx.createImageData(w, h);
-    const stretch = this.width / this.height / w;
-    for (let y = 0; y < h; y++) {
-      const far = y / h;
-      for (let x = 0; x < w; x++) {
-        const nx = x * stretch * 3.1 * (1 + far * 0.6) + 4.2;
-        const ny = far * 5.2 * (1 + far) + 1.3;
-        const thick = cloudNoise(nx, ny, 5);
-        const above = cloudNoise(nx - 0.09, ny - 0.16, 4);
-        const cover = smooth(0.5, 0.72, thick) * smooth(1, 0.72, far) * smooth(-0.1, 0.15, far);
-        const light = clamp(0.74 + (thick - above) * 2.1);
-        const i = (y * w + x) * 4;
-        pixels.data[i] = mix(176, 255, light);
-        pixels.data[i + 1] = mix(188, 250, light);
-        pixels.data[i + 2] = mix(208, 240, light);
-        pixels.data[i + 3] = cover * 222;
-      }
-    }
-    ctx.putImageData(pixels, 0, 0);
-    return canvas;
-  }
-
   // Eight tufts of grass side by side in one image; they are reused everywhere
   paintBlades() {
     const scale = this.density * this.plantScale * 1.2;
@@ -190,6 +153,22 @@ export class Meadow {
         ctx.fill();
       }
     }
+    return canvas;
+  }
+
+  // The land in the light of this moment. Painting it again is only needed when the light changes.
+  lit(tint) {
+    const { land } = this;
+    this.shaded ??= layer(land.width, land.height);
+    const [canvas, ctx] = this.shaded;
+    ctx.globalCompositeOperation = "copy";
+    ctx.drawImage(land, 0, 0);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = `rgb(${tint.map((value) => Math.round(value * 255))})`;
+    ctx.fillRect(0, 0, land.width, land.height);
+    // Keeps the sky empty
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(land, 0, 0);
     return canvas;
   }
 
@@ -232,21 +211,5 @@ export class Meadow {
     const [w, h] = this.cell;
     ctx.setTransform(size * tuft.flip, 0, -lean * size, size, tuft.x * density, tuft.y * density);
     ctx.drawImage(this.blades, tuft.image * w, 0, w, h, -37, -58, 74, 60);
-  }
-
-  // Warm light from the sun and a darker foreground, laid over the finished picture
-  paintLight() {
-    const w = 320;
-    const h = Math.round((w * this.height) / this.width);
-    const [canvas, ctx] = layer(w, h);
-    const glow = ctx.createRadialGradient(w * 0.16, h * 0.08, 0, w * 0.16, h * 0.08, Math.max(w, h) * 0.9);
-    glow.addColorStop(0, "rgba(255,238,196,0.34)");
-    glow.addColorStop(0.5, "rgba(255,232,186,0.1)");
-    glow.addColorStop(1, "rgba(255,232,186,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = gradient(ctx, h * 0.72, h, [[0, "rgba(24,40,18,0)"], [1, "rgba(24,40,18,0.3)"]]);
-    ctx.fillRect(0, 0, w, h);
-    return canvas;
   }
 }

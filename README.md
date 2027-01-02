@@ -4,7 +4,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 > The garden is being renewed on this branch. See the [plan](docs/garden-renewal-plan.md),
 > the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
-> Sound, tools, weather and AI species come back in the next steps.
+> Sound, tools and AI species come back in the next steps.
 
 ## Features
 
@@ -12,6 +12,9 @@ An interactive digital garden that combines visual art, procedural animation, an
 - Every plant is different and grows out of real soil, with its own roots
 - Flowers open, drop their petals and bloom again; dandelions send their seeds into the wind
 - Dry plants droop and recover when you tap them to water them
+- The light follows your own clock, from dawn to a night with moon and stars, or the hour you choose
+- Sun, wind, rain, storm and fog change by themselves or as you choose; rain waters the plants
+- A rainbow when the sun returns after rain, and an aurora on some clear nights
 - Your garden is saved in your own browser
 - Plants and grass move in the wind and bend when you brush them, with a mouse or a finger
 
@@ -30,7 +33,12 @@ An interactive digital garden that combines visual art, procedural animation, an
 ├── public/               # The website
 │   ├── index.html
 │   ├── js/main.js        # Starts the garden and keeps it moving
-│   ├── js/meadow.js      # Sky, hills, ground and grass
+│   ├── js/meadow.js      # Hills, ground and grass
+│   ├── js/light.js       # The colours of every hour, and Garden Time
+│   ├── js/weather.js     # How the weather changes, rainbow and aurora
+│   ├── js/sky.js         # Draws sky, sun, moon, clouds and lightning
+│   ├── js/air.js         # Rain and fog between the plants
+│   ├── js/sky-panel.js   # The panel for time and weather
 │   ├── js/plant.js       # One plant: place, movement and drawing
 │   ├── js/stem.js        # How a stem bends
 │   ├── js/life.js        # Drying, drooping and flowering
@@ -69,7 +77,8 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-Add `?plants=60` to the address to test a full garden, `?new` to start again, or `?plain` to draw without WebGL. Run the tests with `bun test`.
+Add `?plants=60` to the address to test a full garden, `?new` to start again, or `?plain` to draw without WebGL.
+`?hour=21.5`, `?weather=rain` (sun, wind, rain, storm, fog) and `?event=rainbow` (or `aurora`) choose the sky. Run the tests with `bun test`.
 
 ## Deployment
 
@@ -79,9 +88,6 @@ The project runs on Vercel. It needs one environment variable, `GEMINI_API_KEY`.
 ## API Endpoints
 
 - **POST /api/generate-plant**: new plants; `{ "quantity": 1 }` to `5`
-- **POST /api/generate-weather**
-- **POST /api/generate-rainbow**
-- **POST /api/generate-aurora**
 
 Each visitor can ask for 8 AI creations per minute, and all visitors together for 30.
 The count is kept in memory, so it is per running server.

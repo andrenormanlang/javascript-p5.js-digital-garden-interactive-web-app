@@ -54,8 +54,8 @@ export class Plant {
     this.scale = spot.scale;
   }
 
-  water() {
-    this.moisture = 1;
+  water(amount = 1) {
+    this.moisture = Math.min(1, this.moisture + amount);
   }
 
   // Looks up the stage of every flower and returns what has just fallen off
@@ -107,6 +107,13 @@ export class Plant {
     }
   }
 
+  // An open flower from which the wind can take a petal, with its place on the screen
+  looseHead() {
+    const open = this.stems.flatMap((stem) => stem.heads).filter((head) => head.petal?.image && head.place && !head.seeds && head.bloom.stage === "open");
+    const head = open[Math.floor(Math.random() * open.length)];
+    return head && { image: head.petal.image, x: this.x + head.place.x * this.scale, y: this.y + head.place.y * this.scale };
+  }
+
   // How far a point on the screen is from this plant, in pixels
   distanceTo(x, y) {
     let nearest = Math.hypot((x - this.x) * 0.8, (y - this.y) * 1.3);
@@ -117,17 +124,20 @@ export class Plant {
   }
 
   // Drawing is done in as few steps as possible: many small ones make a full garden slow
-  draw(ctx, density) {
+  // shade is how clearly the sun throws shadows, 0 to 1
+  draw(ctx, density, shade = 1) {
     if (!this.complete) return;
     const growth = smooth(0, GROW_SECONDS, this.shown);
     const size = this.scale * density;
     const origin = [this.x * density, this.y * density, size];
     const droop = this.droop * this.soft;
-    ctx.globalAlpha = clamp(this.shown * 2);
+    const visible = clamp(this.shown * 2);
+    ctx.globalAlpha = visible * mix(0.45, 1, shade);
 
     // The shadow of the whole plant falls to the right, away from the sun
     ctx.setTransform(size, 0, 0.5 * size, 0.3 * size, origin[0] + 30 * size, origin[1] + 2 * size);
     ctx.drawImage(softShadow(), -80, -80, 160, 160);
+    ctx.globalAlpha = visible;
     image(ctx, origin, this.base.image, 0, 0, 0, 1);
 
     const { stems } = this;

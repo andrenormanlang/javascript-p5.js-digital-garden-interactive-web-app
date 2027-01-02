@@ -30,3 +30,183 @@ body {
 #hint.gone {
   opacity: 0;
 }
+
+/* The words are light on a dark sky */
+#hint {
+  transition: opacity 1.2s, color 1.2s;
+}
+
+[data-dark="true"] #hint {
+  color: #e9eefb;
+  text-shadow: 0 0 14px rgb(12 20 44 / 0.9);
+}
+
+:root {
+  --paper: #fbf7ea;
+  --ink: #34452c;
+  --leaf: #55753a;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#sky-button {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(251 247 234 / 0.88);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+#sky-button:hover {
+  background: var(--paper);
+}
+
+#sky-button[data-night="true"] .by-day,
+#sky-button:not([data-night="true"]) .by-night {
+  display: none;
+}
+
+#sky {
+  inset: calc(max(16px, env(safe-area-inset-top)) + 58px) max(16px, env(safe-area-inset-right)) auto auto;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 32px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  box-shadow: 0 10px 34px rgb(20 34 14 / 0.28);
+}
+
+.time {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+#hour-shown {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+#hour {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--day);
+  cursor: pointer;
+}
+
+#hour::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+#hour::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+#follow {
+  justify-self: start;
+  grid-column: 1 / -1;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Keeps its place, so that the panel does not jump */
+#follow:disabled {
+  visibility: hidden;
+}
+
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 8px;
+}
+
+fieldset label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 2px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+fieldset label:hover {
+  background: rgb(85 117 58 / 0.12);
+}
+
+fieldset label:has(:checked) {
+  background: var(--leaf);
+  color: #fff;
+}
+
+fieldset label:has(:focus-visible) {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+/* The picture and its word are the button; the radio itself stays reachable by keyboard */
+fieldset input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}

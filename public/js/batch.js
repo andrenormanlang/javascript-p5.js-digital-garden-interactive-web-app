@@ -1,6 +1,6 @@
 // Collects all pictures of a frame and hands them to the graphics chip in one go.
 // It understands the few canvas commands that the garden uses, so the same drawing code
-// also works on a plain 2D canvas where WebGL is missing.
+// also works where WebGL is missing.
 
 const MOST = 8192; // Pictures per batch
 const SHEETS = 8; // Textures per batch; every graphics chip can use this many
@@ -27,19 +27,61 @@ in highp vec2 at;
 in float alpha;
 flat in int sheet;
 uniform sampler2D sheets[${SHEETS}];
+uniform vec3 tint;
 out vec4 color;
 void main() {
   ${Array.from({ length: SHEETS }, (_, i) => `${i ? "else " : ""}if (sheet == ${i}) color = textureLod(sheets[${i}], at, 0.0);`).join("\n  ")}
-  color *= alpha;
+  color *= vec4(tint * alpha, alpha);
 }`;
 
-// Returns null when the browser cannot do it
-export function makeBatch() {
+export function makeBatch(plain = false) {
   const canvas = document.createElement("canvas");
-  const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false });
-  if (!gl) return null;
-  const batch = new Batch(canvas, gl);
-  return batch.prepare() ? batch : null;
+  const gl = plain ? null : canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false });
+  if (gl) {
+    const batch = new Batch(canvas, gl);
+    if (batch.prepare()) return batch;
+  }
+  return new Plain();
+}
+
+// The same for browsers without WebGL: slower, but it looks the same
+class Plain {
+  #picture = document.createElement("canvas").getContext("2d");
+  #lit = document.createElement("canvas").getContext("2d");
+  #tint;
+  plain = true;
+
+  get canvas() {
+    return this.#lit.canvas;
+  }
+
+  set globalAlpha(alpha) {
+    this.#picture.globalAlpha = alpha;
+  }
+
+  begin(width, height, tint) {
+    this.#tint = tint;
+    for (const ctx of [this.#picture, this.#lit]) Object.assign(ctx.canvas, { width, height }); // This also clears them
+  }
+
+  setTransform(...matrix) {
+    this.#picture.setTransform(...matrix);
+  }
+
+  drawImage(...picture) {
+    this.#picture.drawImage(...picture);
+  }
+
+  end() {
+    const ctx = this.#lit;
+    const { canvas } = this.#picture;
+    ctx.drawImage(canvas, 0, 0);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = `rgb(${this.#tint.map((value) => Math.round(value * 255))})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(canvas, 0, 0);
+  }
 }
 
 class Batch {
@@ -50,6 +92,7 @@ class Batch {
   #textures = new WeakMap();
   #matrix = [1, 0, 0, 1, 0, 0];
   #size;
+  #tint;
 
   constructor(canvas, gl) {
     this.canvas = canvas;
@@ -73,6 +116,7 @@ class Batch {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
     gl.useProgram(program);
     this.#size = gl.getUniformLocation(program, "size");
+    this.#tint = gl.getUniformLocation(program, "tint");
     gl.uniform1iv(gl.getUniformLocation(program, "sheets"), Array.from({ length: SHEETS }, (_, i) => i));
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -93,7 +137,8 @@ class Batch {
     return true;
   }
 
-  begin(width, height) {
+  // tint is the light that falls on everything in this frame
+  begin(width, height, tint) {
     const { canvas, gl } = this;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
@@ -101,6 +146,7 @@ class Batch {
     }
     gl.viewport(0, 0, width, height);
     gl.uniform2f(this.#size, width, height);
+    gl.uniform3fv(this.#tint, tint);
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 

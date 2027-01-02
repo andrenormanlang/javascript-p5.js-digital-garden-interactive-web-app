@@ -40,6 +40,11 @@ export class Drift {
     }
   }
 
+  // One petal that a strong wind takes from a flower
+  blown(image, x, y, scale) {
+    this.list.push({ kind: "seed", image, x, y, vx: any(60, 120), vy: any(-50, -10), fall: any(8, 20), ground: Infinity, angle: any(0, 6), spin: any(-3, 3), scale: scale * any(0.6, 0.9), wait: 0, rest: any(5, 8) });
+  }
+
   drops(x, y, ground, scale) {
     for (let i = 0; i < 34; i++) {
       this.list.push({ kind: "drop", image: waterDrop(), x: x + any(-26, 26) * scale, y: y - any(10, 60) * scale, vx: 0, vy: any(40, 90), fall: 900, ground: ground + any(-10, 14) * scale, angle: 0, spin: 0, scale: scale * any(0.7, 1.2), wait: i * 0.022, rest: 0.05 });

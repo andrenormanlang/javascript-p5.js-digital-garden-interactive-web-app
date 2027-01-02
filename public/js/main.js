@@ -1,27 +1,41 @@
 // Starts the garden and keeps it moving
 
+import { Air } from "./air.js";
 import { makeBatch } from "./batch.js";
 import { Drift } from "./drift.js";
+import { GardenTime, lightAt } from "./light.js";
 import { Meadow } from "./meadow.js";
 import { makePace } from "./pace.js";
 import { makeStudio } from "./paint/studio.js";
 import { Plant } from "./plant.js";
 import { clamp, makeRandom, mix, noise } from "./random.js";
 import { MOST_PLANTS, load, save } from "./save.js";
+import { Sky } from "./sky.js";
+import { openSkyPanel } from "./sky-panel.js";
 import { SPECIES } from "./species/index.js";
+import { WEATHERS, Weather } from "./weather.js";
 
 // p5.js checks every call for mistakes unless told not to, which costs time
 p5.disableFriendlyErrors = true;
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const address = new URLSearchParams(location.search);
-// For tests: ?plants=60 shows a garden of that size, ?new starts again and ?plain draws without WebGL
+// For tests: ?plants=60 shows a garden of that size, ?new starts again, ?plain draws without WebGL,
+// and ?hour=21.5, ?weather=rain and ?event=rainbow or aurora choose the sky
 const asked = Number(address.get("plants"));
 const hint = document.querySelector("#hint");
 
 const garden = { plants: [], meadow: null, scene: [], drift: new Drift() };
 let hand = null; // Where the visitor's pointer is and how fast it moves
 let time = 0;
+
+const gardenTime = new GardenTime();
+if (address.has("hour")) gardenTime.choose(Number(address.get("hour")) || 0);
+const wanted = Object.hasOwn(WEATHERS, address.get("weather") ?? "") ? address.get("weather") : null;
+const weather = new Weather(makeRandom(Date.now() % 100000), wanted ?? "sun");
+if (wanted) weather.choose(wanted);
+const event = address.get("event");
+let light = lightAt(gardenTime.hour, weather.air);
 const pace = makePace();
 let detail = 1; // Share of full sharpness, lower on slow devices
 
@@ -46,12 +60,16 @@ function firstPlants(width) {
 function arrange(p) {
   garden.meadow = new Meadow(p.width, p.height, p.pixelDensity());
   const { meadow, plants } = garden;
+  garden.sky = new Sky(p.width, p.height, meadow.horizon, p.pixelDensity());
+  garden.air = new Air(p.width, p.height, meadow.plantScale);
+  painted = ""; // Everything needs its light again
   plants.forEach((plant) => plant.place(meadow));
   const clear = (tuft) => plants.every((plant) => Math.hypot(tuft.x - plant.x, (tuft.y - plant.y) * 2.1) > 50 * plant.scale);
   garden.scene = [
     ...plants.map((plant) => ({ y: plant.y, plant })),
     ...meadow.tufts.filter(clear).map((tuft) => ({ y: tuft.y, tuft })),
     ...plants.flatMap((plant) => meadow.grassAround(plant)).map((tuft) => ({ y: tuft.y, tuft })),
+    ...garden.air.banks.map((bank) => ({ y: bank.y, bank })),
   ].sort((a, b) => a.y - b.y);
 }
 
@@ -59,8 +77,47 @@ function arrange(p) {
 const wind = (x, phase) => {
   const gust = noise(x * 0.0022 - time * 0.34, 4) - 0.34;
   const flutter = Math.sin(time * 1.7 + phase + x * 0.01) * 0.35;
-  return (gust * 7 + flutter) * (calm.matches ? 0.25 : 1);
+  // A strong wind also leans on everything all the time
+  return (gust * 7 + flutter + Math.max(0, weather.air.wind - 1) * 0.9) * weather.air.wind * (calm.matches ? 0.25 : 1);
 };
+
+// Works out the light of this moment, and paints it again when it has visibly changed
+let painted = "";
+let paintedAt = 0;
+function relight(hour) {
+  const next = lightAt(hour, weather.air);
+  const { sun, moon } = next;
+  const look = [...next.top, ...next.middle, ...next.low, ...next.tint.map((value) => value * 120), sun.across * 400, sun.shine * 40, moon.across * 400, moon.shine * 40].map(Math.round).join();
+  const now = performance.now();
+  if (look === painted || (painted && now - paintedAt < 80)) return;
+  painted = look;
+  paintedAt = now;
+  light = next;
+  garden.sky.relight(light);
+  garden.land = garden.meadow.lit(light.tint);
+  // Words on the sky turn light when it is dark, at night or in a storm
+  const [r, g, b] = light.middle;
+  document.documentElement.dataset.dark = r * 0.3 + g * 0.55 + b * 0.15 < 125;
+}
+
+// Tells visitors who cannot see the garden what the sky is like
+const SAID = { sun: "in clear weather", wind: "in a strong wind", rain: "in the rain", storm: "in a thunderstorm", fog: "in the fog" };
+let said = "";
+function describe(canvas) {
+  const part = light.night > 0.45 ? "at night" : light.sun.warm > 0.5 ? "in the low sun" : "by day";
+  const text = `A meadow with flowers, fern and tall grass, ${part}, ${SAID[weather.kind]}${weather.rainbow > 0.5 ? ", with a rainbow" : ""}${weather.aurora > 0.5 ? ", with an aurora" : ""}`;
+  if (text !== said) canvas.setAttribute("aria-label", (said = text));
+}
+
+// Rain waters every plant, and a strong wind carries petals away
+function weatherOnPlants(seconds) {
+  const { rain, wind: strength } = weather.air;
+  if (rain > 0.05) garden.plants.forEach((plant) => plant.water((rain * seconds) / 20));
+  if (strength > 1.7 && Math.random() < seconds * 0.9 * (calm.matches ? 0.2 : 1)) {
+    const loose = garden.plants[Math.floor(Math.random() * garden.plants.length)].looseHead();
+    if (loose) garden.drift.blown(loose.image, loose.x, loose.y, garden.meadow.plantScale);
+  }
+}
 
 // Until the watering can exists, a tap waters the nearest plant
 function water(x, y) {
@@ -99,14 +156,14 @@ function watchHand(canvas) {
 
 new p5((p) => {
   let studio;
-  const batch = address.has("plain") ? null : makeBatch();
+  const batch = makeBatch(address.has("plain"));
 
   p.setup = () => {
     p.pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
     const canvas = p.createCanvas(p.windowWidth, p.windowHeight).elt;
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "A sunny meadow with flowers, fern and tall grass that sway in the wind");
     watchHand(canvas);
+    openSkyPanel(gardenTime, weather);
     const saved = asked || address.has("new") ? null : load();
     garden.plants = saved ? saved.map((plant) => new Plant(plant)) : firstPlants(p.width);
     arrange(p);
@@ -127,7 +184,7 @@ new p5((p) => {
     time += seconds;
     if (hand && performance.now() - hand.at > 90) hand.speed = 0;
     const ctx = p.drawingContext;
-    const { meadow, plants, scene, drift } = garden;
+    const { meadow, sky, air, plants, scene, drift } = garden;
 
     for (const plant of plants) {
       plant.ready(studio);
@@ -139,22 +196,33 @@ new p5((p) => {
     }
     drift.move(seconds, wind);
     helpThirsty();
-    ctx.drawImage(meadow.back, 0, 0, p.width, p.height);
-    ctx.save();
+
+    relight(gardenTime.move(seconds));
+    weather.move(seconds, { night: light.night, sunshine: light.sun.shine });
+    if (event === "rainbow" || event === "aurora") weather[event] = 1;
+    weatherOnPlants(seconds);
+    sky.move(seconds, weather, calm.matches);
+    air.move(seconds);
+    describe(ctx.canvas);
+
+    sky.draw(ctx, weather);
+    ctx.drawImage(garden.land, 0, 0, p.width, p.height);
+    sky.drawMist(ctx, weather);
+
     if (garden.standing) detail = pace(p.deltaTime / 1000);
-    // Never below one pixel per point, and always full on a plain canvas
-    const density = batch ? Math.max(meadow.density * detail, Math.min(meadow.density, 1)) : meadow.density;
-    const [wide, high] = [Math.round(p.width * density), Math.round(p.height * density)];
-    batch?.begin(wide, high);
-    const target = batch ?? ctx;
-    for (const { plant, tuft } of scene) {
-      if (plant) plant.draw(target, density);
-      else meadow.drawTuft(target, tuft, wind, density);
+    // Never below one pixel per point, and always full without WebGL
+    const density = batch.plain ? meadow.density : Math.max(meadow.density * detail, Math.min(meadow.density, 1));
+    batch.begin(Math.round(p.width * density), Math.round(p.height * density), light.tint);
+    const shade = Math.max(light.sun.shine, light.moon.shine * 0.5);
+    for (const { plant, tuft, bank } of scene) {
+      if (plant) plant.draw(batch, density, shade);
+      else if (tuft) meadow.drawTuft(batch, tuft, wind, density);
+      else air.drawBank(batch, density, bank, weather.air, sky.drift);
     }
-    drift.draw(target, density);
-    batch?.end();
-    ctx.restore();
-    if (batch) ctx.drawImage(batch.canvas, 0, 0, p.width, p.height);
-    ctx.drawImage(meadow.light, 0, 0, p.width, p.height);
+    drift.draw(batch, density);
+    air.drawRain(batch, density, weather.air, calm.matches);
+    batch.end();
+    ctx.drawImage(batch.canvas, 0, 0, p.width, p.height);
+    sky.drawOver(ctx);
   };
 }, document.querySelector("#garden"));

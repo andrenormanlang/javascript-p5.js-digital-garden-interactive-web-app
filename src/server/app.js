@@ -1,9 +1,6 @@
 import express from "express";
 import { fileURLToPath } from "url";
 import { generatePlant } from "./services/aiPlantGenerator.js";
-import { generateWeather } from "./services/aiWeatherGenerator.js";
-import { generateRainbow } from "./services/aiRainbowGenerator.js";
-import { generateAurora } from "./services/aiAuroraGenerator.js";
 
 const app = express();
 app.use(express.json());
@@ -72,9 +69,6 @@ async function generatePlants(req) {
 }
 
 app.post("/api/generate-plant", aiRoute("plants", generatePlants, quantityOf));
-app.post("/api/generate-rainbow", aiRoute("rainbow", generateRainbow));
-app.post("/api/generate-aurora", aiRoute("aurora", generateAurora));
-app.post("/api/generate-weather", aiRoute("weather", generateWeather));
 
 if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
