@@ -31,14 +31,17 @@ Use the soft, rich colours of real flowers, never neon. The three colours belong
 Choose every part so that it suits the others. "voice" is the musical character of the plant.
 Answer with one JSON object and nothing else.`;
 
-// Without a subject the AI invents nearly the same plant every time
+// Left to itself the AI invents nearly the same plant every time, and calls it "Amber …"
 const MOODS = [
   "dusk in late summer", "a cold clear morning", "sea glass and salt", "old letters", "a thunderstorm far away", "honey and straw", "moonlight on snow", "a quiet library",
   "the first warm day", "ripe apricots", "deep water", "a feather", "embers", "rain on slate", "a small bird", "velvet curtains", "a mountain pass", "green tea", "a paper lantern", "autumn fog",
 ];
+const COLORS = ["cream white", "pale yellow", "gold", "apricot", "coral", "scarlet", "crimson", "rose pink", "magenta", "plum", "violet", "lilac", "deep blue", "sky blue", "pale green"];
+const LETTERS = "ABCDEFGHILMNOPRSTVW";
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 
 export async function generatePlant() {
   const flower = any(SCHEMA.properties.flower.enum);
-  return askForJson(SYSTEM_PROMPT, `Invent one plant that feels like ${any(MOODS)}. Its flower type is "${flower}".`, SCHEMA);
+  const wish = `Invent one plant that feels like ${any(MOODS)}. Its flower type is "${flower}", its petals are ${any(COLORS)}, and its name begins with the letter ${any(LETTERS)}.`;
+  return askForJson(SYSTEM_PROMPT, wish, SCHEMA);
 }
