@@ -2,406 +2,77 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Interactive Sound Garden</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="/styles/tailwind.config.js"></script>
-    <link rel="stylesheet" href="/styles/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sound Garden</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/styles/garden.css" />
   </head>
-  <body
-    class="m-0 p-0 overflow-hidden bg-gradient-to-b from-gray-900 to-gray-800 font-sans"
-  >
-    <div
-      class="info-panel absolute top-2 left-2 sm:top-5 sm:left-5 text-white bg-black bg-opacity-70 p-2 sm:p-4 rounded-lg z-50 max-w-[280px] sm:max-w-xs"
-    >
-      <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">
-        🌸🌹 🌷 🌻 🌺 🪷 🌼 🌿
-      </h3>
+  <body>
+    <main id="garden" tabindex="0" role="application" aria-label="A meadow with flowers" aria-describedby="keys" data-tool="hand"></main>
+    <p id="keys" class="unseen">The arrow keys choose a plant, or a place for a seed. Enter uses the tool that you hold.</p>
+    <p id="hint" role="status">Brush the flowers</p>
+    <p id="aloud" class="unseen" aria-live="polite"></p>
+    <span id="mark" aria-hidden="true" hidden></span>
+    <span id="name" class="gone" aria-hidden="true"></span>
+    <span id="can" aria-hidden="true" hidden><svg viewBox="0 0 96 72">
+      <path d="M70 26c20-6 24 26 2 30" fill="none" stroke="#34452c" stroke-width="8" /><path d="M70 26c20-6 24 26 2 30" fill="none" stroke="#7fa08f" stroke-width="4" />
+      <path d="M44 22c4-16 24-16 26 0" fill="none" stroke="#34452c" stroke-width="7" /><path d="M44 22c4-16 24-16 26 0" fill="none" stroke="#7fa08f" stroke-width="3.4" />
+      <path d="M42 52 14 24l5-5 25 17Z" fill="#8fb09e" stroke="#34452c" stroke-width="2" stroke-linejoin="round" />
+      <path d="m8 29 15-15-4-4L4 25Z" fill="#b5cdbf" stroke="#34452c" stroke-width="2" stroke-linejoin="round" />
+      <path d="M40 22h34l3 42H37Z" fill="#8fb09e" stroke="#34452c" stroke-width="2" stroke-linejoin="round" /><path d="M44 26h7l-2 34h-8Z" fill="#c3d8cb" /><path d="M39 33h36M38 56h38" fill="none" stroke="#34452c" stroke-opacity="0.4" stroke-width="1.5" />
+      <ellipse cx="57" cy="22" rx="17" ry="4" fill="#5d7d6c" stroke="#34452c" stroke-width="2" />
+    </svg></span>
 
-      <!-- Dropdown Controls -->
-      <div class="mb-2 sm:mb-4">
-        <button
-          onclick="toggleControls()"
-          class="flex items-center justify-between w-full font-bold text-left text-white hover:text-yellow-300 transition-colors duration-200 text-xs sm:text-sm"
-          id="controls-toggle"
-        >
-          <span>Garden Controls</span>
-          <span
-            class="transform transition-transform duration-200"
-            id="controls-arrow"
-            >▼</span
-          >
-        </button>
-
-        <div
-          id="controls-dropdown"
-          class="mt-1 sm:mt-2 overflow-hidden transition-all duration-300 ease-in-out"
-          style="max-height: 0; opacity: 0"
-        >
-          <div
-            id="controls-content"
-            class="flex flex-col gap-2 p-2 overflow-y-auto scrollbar-thin scrollbar-thumb-yellow-400 scrollbar-track-gray-700"
-          >
-            <!-- Basic interaction info -->
-            <div class="text-xs sm:text-sm text-gray-300 mb-2">
-              <span class="hidden sm:inline"
-                >Mouse: Hover and click to interact with plants</span
-              >
-              <span class="sm:hidden">Tap/click to interact with plants</span>
-            </div>
-
-            <!-- Garden Controls -->
-            <div class="flex flex-col gap-2">
-              <!-- Creator Mode Button -->
-              <button
-                onclick="toggleCreatorMode()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-orange-500 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>Creator Mode</span>
-                <span class="text-sm">➕</span>
-              </button>
-
-              <!-- Eraser Mode Button -->
-              <button
-                onclick="toggleEraserMode()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-red-600 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>Eraser Mode</span>
-                <span class="text-sm">❌</span>
-              </button>
-
-              <!-- Random Plant Button -->
-              <button
-                onclick="addRandomPlant()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-purple-600 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>Random Plant</span>
-                <span class="text-sm">🌸</span>
-              </button>
-
-              <!-- AI Plant Button -->
-              <button
-                onclick="generateExoticPlant()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-green-600 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>AI Plant</span>
-                <span class="text-sm">🌱</span>
-              </button>
-
-              <!-- Weather Button -->
-              <button
-                onclick="generateWeatherEvent()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-blue-500 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>Change Weather</span>
-                <span class="text-sm">🌤️</span>
-              </button>
-
-              <!-- AI Rainbow Button -->
-              <button
-                onclick="generatePsychedelicRainbow()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-indigo-600 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>AI Rainbow</span>
-                <span class="text-sm">🌈</span>
-              </button>
-
-              <!-- AI Aurora Button -->
-              <button
-                onclick="generatePsychedelicAurora()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-teal-600 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>AI Aurora</span>
-                <span class="text-sm">🌌</span>
-              </button>
-            </div>
-
-            <!-- Divider -->
-            <div
-              class="border-t border-yellow-400 border-opacity-30 my-2"
-            ></div>
-
-            <!-- Quick Actions -->
-            <div class="flex flex-col gap-2">
-              <button
-                onclick="resetGarden()"
-                class="btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-gray-600 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span>Reset Garden</span>
-                <span class="text-xs text-gray-400">('C')</span>
-              </button>
-
-              <button
-                onclick="toggleSound()"
-                class="sound-toggle-btn btn-dropdown flex items-center justify-between w-full px-3 py-2 bg-yellow-500 bg-opacity-40 hover:bg-opacity-60 text-white rounded transition-all"
-              >
-                <span class="sound-text">Toggle Sound</span>
-                <span class="flex items-center gap-2">
-                  <span class="sound-icon text-sm">🔊</span>
-                  <span class="text-xs text-gray-400">('M')</span>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div id="bar">
+      <fieldset id="tools" class="choices">
+        <legend class="unseen">Tool</legend>
+        <label><input type="radio" name="tool" value="hand" checked /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.6-1.3-6-3.6L4.3 13.6a1.6 1.6 0 0 1 2.6-1.8L8 13.4" /></svg>Hand</label>
+        <label><input type="radio" name="tool" value="seeds" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 14c-5 0-7.5-2.5-7.5-7 5 0 7.5 2.5 7.5 7ZM12 11c0-4 2.5-6.5 7.5-6.5 0 4.5-2.5 6.5-7.5 6.5ZM7 21h10" /></svg>Seeds</label>
+        <label><input type="radio" name="tool" value="can" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h9l.8 11H8.2ZM8.8 14.5 3.5 8.5M2.3 9.7l2.4-2.4M10.5 9a3 3 0 0 1 6 0M18.2 11.5c3.6-1 4 5 .4 5.5" /></svg>Water</label>
+        <label><input type="radio" name="tool" value="shears" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="18" r="2.8" /><circle cx="17.5" cy="18" r="2.8" /><path d="M8 15.6 16.5 3M16 15.6 7.5 3" /></svg>Shears</label>
+      </fieldset>
+      <button id="undo" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9" /></svg>Undo</button>
     </div>
 
-    <!-- Weather Info Panel - Responsive positioning with dropdown -->
-    <div
-      class="weather-info-container fixed top-2 right-2 sm:top-5 sm:right-[calc(5rem+20rem)] md:right-[calc(5rem+22rem)] lg:right-[calc(5rem+24rem)] text-white bg-black bg-opacity-80 p-2 sm:p-4 rounded-lg z-[1000] max-w-[280px] sm:max-w-xs shadow-xl border border-white border-opacity-10 backdrop-blur-sm text-xs sm:text-sm hidden"
-    >
-      <!-- Weather Info Header with toggle -->
-      <button
-        onclick="toggleWeatherInfo()"
-        class="flex items-center justify-between w-full font-bold text-left text-white hover:text-blue-300 transition-colors duration-200 text-xs sm:text-sm mb-2"
-        id="weather-info-toggle"
-      >
-        <span>🌦️ Weather Info</span>
-        <span
-          class="transform transition-transform duration-200"
-          id="weather-info-arrow"
-          >▼</span
-        >
-      </button>
-
-      <!-- Weather Info Content (collapsible) -->
-      <div
-        id="weather-info-dropdown"
-        class="overflow-hidden transition-all duration-300 ease-in-out"
-        style="max-height: 0px; opacity: 0"
-      >
-        <div
-          id="weather-info-content"
-          class="weather-info max-h-48 overflow-y-auto"
-        ></div>
+    <section id="tray" popover aria-label="Seed Tray">
+      <fieldset class="choices">
+        <legend>Choose a seed</legend>
+      </fieldset>
+      <div class="invent">
+        <button id="invent" type="button">Invent a species</button>
+        <button id="cross" type="button" hidden>Cross two species</button>
+        <p id="invent-said" role="status"></p>
       </div>
-    </div>
+    </section>
 
-    <!-- AI Info Panel - Responsive positioning with dropdown -->
-    <div
-      class="ai-info-container fixed top-2 right-2 sm:top-5 sm:right-5 text-white bg-black bg-opacity-80 p-2 sm:p-4 rounded-lg z-[1000] max-w-[280px] sm:max-w-xs shadow-xl border border-white border-opacity-10 backdrop-blur-sm text-xs sm:text-sm"
-    >
-      <!-- AI Info Header with toggle -->
-      <button
-        onclick="toggleAIInfo()"
-        class="flex items-center justify-between w-full font-bold text-left text-white hover:text-yellow-300 transition-colors duration-200 text-xs sm:text-sm mb-2"
-        id="ai-info-toggle"
-      >
-        <span>🤖 AI Garden Info</span>
-        <span
-          class="transform transition-transform duration-200"
-          id="ai-info-arrow"
-          >▼</span
-        >
-      </button>
+    <button id="sound-button" class="round" aria-label="Sound" aria-pressed="true">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2L12 19V5L7.2 9.5Z" /><path class="waves" d="M15 9a4.2 4.2 0 0 1 0 6M17.5 6.5a7.8 7.8 0 0 1 0 11" /><path class="silent" d="m15.5 9.5 5 5M20.5 9.5l-5 5" /></svg>
+    </button>
+    <button id="sky-button" class="round" popovertarget="sky" aria-label="Time and weather">
+      <svg class="icon by-day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" /><path d="M9 2v1.4M3.9 4l1 1M2.5 9h1.4M14.1 4l-1 1M8 20h9.3a3.6 3.6 0 0 0 .5-7.1 5.2 5.2 0 0 0-10-.6A3.9 3.9 0 0 0 8 20Z" /></svg>
+      <svg class="icon by-night" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7ZM17 3.5v3.4M15.3 5.2h3.4" /></svg>
+    </button>
 
-      <!-- AI Info Content (collapsible) -->
-      <div
-        id="ai-info-dropdown"
-        class="overflow-hidden transition-all duration-300 ease-in-out"
-        style="max-height: 200px; opacity: 1"
-      >
-        <div
-          id="ai-info-content"
-          class="ai-info max-h-48 overflow-y-auto"
-        ></div>
+    <section id="sky" popover aria-label="Time and weather">
+      <div class="time">
+        <label for="hour">Time of day</label>
+        <output id="hour-shown" for="hour"></output>
+        <input id="hour" type="range" min="0" max="1439" step="5" />
+        <button id="follow" type="button">Follow my clock</button>
       </div>
-    </div>
+      <fieldset class="choices">
+        <legend>Weather</legend>
+        <label><input type="radio" name="weather" value="" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1M17.8 3v4.2h-4.2M6.2 21v-4.2h4.2" /></svg>Changing</label>
+        <label><input type="radio" name="weather" value="sun" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></svg>Sun</label>
+        <label><input type="radio" name="weather" value="wind" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10.5a2.5 2.5 0 1 0-2.4-3.2M3 13h15a2.5 2.5 0 1 1-2.4 3.2M3 17h7.5a2 2 0 1 1-1.9 2.6" /></svg>Wind</label>
+        <label><input type="radio" name="weather" value="rain" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 14.5h9.3a3.6 3.6 0 0 0 .5-7.1 5.2 5.2 0 0 0-10-.6 3.9 3.9 0 0 0 .2 7.7ZM8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" /></svg>Rain</label>
+        <label><input type="radio" name="weather" value="storm" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14.5h-.5a3.9 3.9 0 0 1-.2-7.7 5.2 5.2 0 0 1 10 .6 3.6 3.6 0 0 1-.5 7.1H16M12.8 11l-3 5h4l-2.3 5" /></svg>Storm</label>
+        <label><input type="radio" name="weather" value="fog" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h11M8 11h12M4 15h12M9 19h9" /></svg>Fog</label>
+      </fieldset>
+    </section>
 
-    <script>
-      async function generateMultiplePlants(quantity) {
-        try {
-          // Create basic plants without waiting for AI generation
-          for (let i = 0; i < quantity; i++) {
-            addRandomPlant();
-          }
-
-          // Also request AI-generated plants in the background if you want
-          const response = await fetch("/api/generate-plant", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ quantity: quantity }),
-          });
-
-          if (!response.ok) {
-            throw new Error("Failed to generate plants");
-          }
-
-          const result = await response.json();
-          console.log(`Generated ${result.total} plants`);
-        } catch (error) {
-          console.error("Error generating multiple plants:", error);
-          alert("Error generating plants. Please try again.");
-        }
-      }
-
-      // Toggle dropdown controls with responsive height
-      function toggleControls() {
-        const dropdown = document.getElementById("controls-dropdown");
-        const content = document.getElementById("controls-content");
-        const arrow = document.getElementById("controls-arrow");
-        const isOpen =
-          dropdown.style.maxHeight !== "0px" && dropdown.style.maxHeight !== "";
-
-        if (isOpen) {
-          // Close dropdown
-          dropdown.style.maxHeight = "0px";
-          dropdown.style.opacity = "0";
-          arrow.style.transform = "rotate(0deg)";
-        } else {
-          // Calculate responsive max height based on screen size
-          const viewportHeight = window.innerHeight;
-          const viewportWidth = window.innerWidth;
-
-          let maxHeight;
-          if (viewportWidth < 640) {
-            // Mobile (sm breakpoint)
-            maxHeight = Math.min(350, viewportHeight * 0.6); // Max 60% of screen height or 350px
-          } else if (viewportWidth < 768) {
-            // Tablet (md breakpoint)
-            maxHeight = Math.min(400, viewportHeight * 0.65); // Max 65% of screen height or 400px
-          } else {
-            // Desktop
-            maxHeight = Math.min(500, viewportHeight * 0.7); // Max 70% of screen height or 500px
-          }
-
-          // Open dropdown
-          dropdown.style.maxHeight = maxHeight + "px";
-          dropdown.style.opacity = "1";
-          arrow.style.transform = "rotate(180deg)";
-
-          // Set scroll height for content container
-          content.style.maxHeight = maxHeight - 16 + "px"; // Subtract padding
-        }
-      }
-
-      // Recalculate dropdown height on window resize
-      window.addEventListener("resize", function () {
-        const dropdown = document.getElementById("controls-dropdown");
-        const content = document.getElementById("controls-content");
-        const isOpen =
-          dropdown.style.maxHeight !== "0px" && dropdown.style.maxHeight !== "";
-
-        if (isOpen) {
-          // Recalculate responsive max height
-          const viewportHeight = window.innerHeight;
-          const viewportWidth = window.innerWidth;
-
-          let maxHeight;
-          if (viewportWidth < 640) {
-            // Mobile
-            maxHeight = Math.min(350, viewportHeight * 0.6);
-          } else if (viewportWidth < 768) {
-            // Tablet
-            maxHeight = Math.min(400, viewportHeight * 0.65);
-          } else {
-            // Desktop
-            maxHeight = Math.min(500, viewportHeight * 0.7);
-          }
-
-          dropdown.style.maxHeight = maxHeight + "px";
-          content.style.maxHeight = maxHeight - 16 + "px";
-        }
-      });
-
-      // Toggle AI Info panel dropdown
-      function toggleAIInfo() {
-        const dropdown = document.getElementById("ai-info-dropdown");
-        const arrow = document.getElementById("ai-info-arrow");
-        const isOpen =
-          dropdown.style.maxHeight !== "0px" && dropdown.style.maxHeight !== "";
-
-        if (isOpen) {
-          // Close dropdown
-          dropdown.style.maxHeight = "0px";
-          dropdown.style.opacity = "0";
-          arrow.style.transform = "rotate(0deg)";
-        } else {
-          // Open dropdown with responsive height
-          const viewportHeight = window.innerHeight;
-          const maxHeight = Math.min(300, viewportHeight * 0.4); // Max 40% of screen height or 300px
-
-          dropdown.style.maxHeight = maxHeight + "px";
-          dropdown.style.opacity = "1";
-          arrow.style.transform = "rotate(180deg)";
-        }
-      }
-
-      // Store AI info panel state in localStorage
-      window.addEventListener("load", function () {
-        const savedAIInfoState = localStorage.getItem("soundGardenAIInfoOpen");
-        if (savedAIInfoState === "false") {
-          toggleAIInfo(); // Close if it was closed before
-        }
-      });
-
-      // Save AI info panel state when toggled
-      window.addEventListener("beforeunload", function () {
-        const dropdown = document.getElementById("ai-info-dropdown");
-        const isOpen =
-          dropdown.style.maxHeight !== "0px" && dropdown.style.maxHeight !== "";
-        localStorage.setItem("soundGardenAIInfoOpen", isOpen.toString());
-      });
-
-      // Toggle Weather Info panel dropdown
-      function toggleWeatherInfo() {
-        const dropdown = document.getElementById("weather-info-dropdown");
-        const arrow = document.getElementById("weather-info-arrow");
-        const isOpen =
-          dropdown.style.maxHeight !== "0px" && dropdown.style.maxHeight !== "";
-
-        if (isOpen) {
-          // Close dropdown
-          dropdown.style.maxHeight = "0px";
-          dropdown.style.opacity = "0";
-          arrow.style.transform = "rotate(0deg)";
-        } else {
-          // Open dropdown with responsive height
-          const viewportHeight = window.innerHeight;
-          const maxHeight = Math.min(300, viewportHeight * 0.4); // Max 40% of screen height or 300px
-
-          dropdown.style.maxHeight = maxHeight + "px";
-          dropdown.style.opacity = "1";
-          arrow.style.transform = "rotate(180deg)";
-        }
-      }
-
-      // Store weather info panel state in localStorage
-      window.addEventListener("load", function () {
-        const savedWeatherInfoState = localStorage.getItem(
-          "soundGardenWeatherInfoOpen"
-        );
-        if (savedWeatherInfoState === "false") {
-          const weatherContainer = document.querySelector(
-            ".weather-info-container"
-          );
-          if (!weatherContainer.classList.contains("hidden")) {
-            toggleWeatherInfo(); // Close if it was closed before
-          }
-        }
-      });
-
-      // Save weather info panel state when toggled
-      window.addEventListener("beforeunload", function () {
-        const dropdown = document.getElementById("weather-info-dropdown");
-        const isOpen =
-          dropdown &&
-          dropdown.style.maxHeight !== "0px" &&
-          dropdown.style.maxHeight !== "";
-        localStorage.setItem("soundGardenWeatherInfoOpen", isOpen.toString());
-      });
-    </script>
-
-    <!-- Core libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
-    <script src="https://tonejs.github.io/build/Tone.js"></script>
-    <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
-
-    <!-- Application code -->
-    <script src="/js/config.js"></script>
-    <script src="/js/sketch.js"></script>
+    <script src="/assets/libs/p5.min.js"></script>
+    <script src="/assets/libs/tone.min.js"></script>
+    <script type="module" src="/js/main.js"></script>
   </body>
 </html>

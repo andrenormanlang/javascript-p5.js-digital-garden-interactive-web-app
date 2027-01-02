@@ -2,37 +2,30 @@
 
 An interactive digital garden that combines visual art, procedural animation, and generative sound.
 
+> Background: the [plan](docs/garden-renewal-plan.md),
+> the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
+
 ## Features
 
-- **AI-Generated Plants**:
-  - Unique visual characteristics for each plant
-  - Procedurally generated shapes and colors
-  - Various growth patterns and behaviors
-  - Dynamic stem and petal configurations
-
-- **Interactive Elements**:
-  - Mouse proximity affects plant behavior
-  - Click interaction with individual plants
-  - Each plant has unique sound patterns
-  - Real-time sound synthesis
-  - Dynamic visual responses
-
-- **Generative Sound**:
-  - Unique musical scales per plant
-  - Multiple oscillator types
-  - Dynamic audio parameters
-  - Responsive sound design
-  - Layered sound composition
-
-- **AI Integration**:
-  - Plants, weather, rainbows and auroras made by Google Gemini
-  - Intelligent plant characteristic mapping
-  - Dynamic behavior patterns
-  - Unique plant personalities
+- Twelve species, from sunflowers to fern and tall grass, drawn by code as a living botanical illustration
+- Every plant is different and grows out of real soil, with its own roots
+- Flowers open, drop their petals and bloom again; dandelions send their seeds into the wind
+- Four tools: the hand brushes, seeds plant any of the twelve species, the watering can revives dry, drooping plants, and the shears remove a plant (with undo)
+- Everything works with a mouse, a finger or the keyboard
+- Every species has its own voice: brushing a plant plays a soft note, lower for tall plants, in one calm scale that changes with the time of day
+- Recordings of rain, wind, thunder, birds, crickets and owls follow the weather and the time of day (see [CREDITS.md](CREDITS.md))
+- The light follows your own clock, from dawn to a night with moon and stars, or the hour you choose
+- Sun, wind, rain, storm and fog change by themselves or as you choose; rain waters the plants
+- A rainbow when the sun returns after rain, and an aurora on some clear nights
+- Bees and butterflies visit the open flowers by day, and fireflies come out at night
+- The AI invents new species that join your seeds; without the AI, two of the garden's own species can be crossed
+- A few small surprises that are not listed here
+- Your garden is saved in your own browser
+- Plants and grass move in the wind and bend when you brush them, with a mouse or a finger
 
 ## Technologies Used
 
-- **Frontend**: p5.js (drawing and animation), Tone.js (sound), ml5.js
+- **Frontend**: p5.js 2.4 on a 2D canvas, plain JavaScript modules, no build step
 - **Backend**: Express 5, Google Gemini (`@google/genai`)
 - **Hosting**: Vercel
 
@@ -41,14 +34,38 @@ An interactive digital garden that combines visual art, procedural animation, an
 ```text
 .
 ├── api/index.js          # Sends the API requests on Vercel to the Express app
+├── docs/                 # The plan and the decisions
 ├── public/               # The website
 │   ├── index.html
-│   ├── js/sketch.js      # The garden
+│   ├── js/main.js        # Starts the garden and keeps it moving
+│   ├── js/meadow.js      # Hills, ground and grass
+│   ├── js/light.js       # The colours of every hour, and Garden Time
+│   ├── js/weather.js     # How the weather changes, rainbow and aurora
+│   ├── js/sky.js         # Draws sky, sun, moon, clouds and lightning
+│   ├── js/air.js         # Rain and fog between the plants
+│   ├── js/sky-panel.js   # The panel for time and weather
+│   ├── js/plant.js       # One plant: place, movement and drawing
+│   ├── js/stem.js        # How a stem bends
+│   ├── js/sound.js       # Plays the voices and the nature sounds
+│   ├── js/voice.js       # How each species sounds, and the scale
+│   ├── js/nature.js      # Which recordings play, and how loud
+│   ├── js/tools.js       # Hand, seeds, watering can and shears
+│   ├── js/tray.js        # The Seed Tray
+│   ├── js/ground.js      # Where plants can stand, and how many
+│   ├── js/words.js       # Messages in the sky and for screen readers
+│   ├── js/inventor.js    # Asks the AI for a new species
+│   ├── js/wildlife.js    # Bees, butterflies and fireflies
+│   ├── js/discoveries.js # The small surprises
+│   ├── js/life.js        # Drying, drooping and flowering
+│   ├── js/save.js        # Remembers the garden in the browser
+│   ├── js/drift.js       # Falling petals, seeds and drops
+│   ├── js/batch.js       # Draws all pictures of a frame in one go
+│   ├── js/pace.js        # Less sharpness on slow devices
+│   ├── js/paint/         # Paints petals, leaves, soil and roots, once each
+│   ├── js/species/       # The shape of every species, invented ones and crosses
 │   └── styles/
-├── src/server/
-│   ├── app.js            # Express app: API and request limits
-│   └── services/         # What the AI is asked for, and the checks on its answers
-└── vercel.json
+├── src/server/           # Express app and the requests to the AI
+└── test/                 # bun test
 ```
 
 ## Getting Started
@@ -75,6 +92,9 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
+Add `?plants=60` to the address to test a full garden, `?new` to start again, or `?plain` to draw without WebGL.
+`?hour=21.5`, `?weather=rain` (sun, wind, rain, storm, fog) and `?event=rainbow` (or `aurora`) choose the sky, and `?wild` makes that event psychedelic. Run the tests with `bun test`.
+
 ## Deployment
 
 The project runs on Vercel. It needs one environment variable, `GEMINI_API_KEY`.
@@ -82,29 +102,10 @@ The project runs on Vercel. It needs one environment variable, `GEMINI_API_KEY`.
 
 ## API Endpoints
 
-- **POST /api/generate-plant**: new plants; `{ "quantity": 1 }` to `5`
-- **POST /api/generate-weather**
-- **POST /api/generate-rainbow**
-- **POST /api/generate-aurora**
+- **POST /api/generate-plant**: the recipe of one new species, as `{ "plant": { … } }`. The garden checks it in `public/js/species/recipe.js`.
 
 Each visitor can ask for 8 AI creations per minute, and all visitors together for 30.
 The count is kept in memory, so it is per running server.
-
-## Performance Notes
-
-- Initial audio context requires user interaction
-- Rate limiting applies to plant generation
-- Batch processing implemented for multiple plant generation
-- Error handling and validation for all plant generation
-
-## Future Enhancements
-
-- Enhanced plant variety and behaviors
-- Advanced sound synthesis patterns
-- Collaborative garden features
-- Weather and environmental effects
-- Extended AI capabilities
-- Plant lifecycle simulation
 
 ## License
 
@@ -114,4 +115,4 @@ This project is open source and available under the MIT License.
 
 - Built with Bun and modern web technologies
 - Powered by Google Gemini
-- Special thanks to the P5.js and Tone.js communities
+- Special thanks to the p5.js community

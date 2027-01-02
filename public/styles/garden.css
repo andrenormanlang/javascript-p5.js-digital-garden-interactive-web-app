@@ -1,0 +1,426 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #b7cf9b;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+#garden canvas {
+  display: block;
+  touch-action: none;
+}
+
+#hint {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  color: #34452c;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
+  font-style: italic;
+  white-space: nowrap;
+  text-shadow: 0 0 14px rgb(255 252 238 / 0.9);
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+
+#hint.gone {
+  opacity: 0;
+}
+
+/* The words are light on a dark sky */
+#hint {
+  transition: opacity 1.2s, color 1.2s;
+}
+
+[data-dark="true"] #hint {
+  color: #e9eefb;
+  text-shadow: 0 0 14px rgb(12 20 44 / 0.9);
+}
+
+:root {
+  --paper: #fbf7ea;
+  --ink: #34452c;
+  --leaf: #55753a;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(251 247 234 / 0.88);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.round:hover {
+  background: var(--paper);
+}
+
+#sound-button {
+  right: calc(max(16px, env(safe-area-inset-right)) + 58px);
+}
+
+#sound-button[aria-pressed="true"] .silent,
+#sound-button[aria-pressed="false"] .waves {
+  display: none;
+}
+
+#sky-button[data-night="true"] .by-day,
+#sky-button:not([data-night="true"]) .by-night {
+  display: none;
+}
+
+#sky {
+  inset: calc(max(16px, env(safe-area-inset-top)) + 58px) max(16px, env(safe-area-inset-right)) auto auto;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 32px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  box-shadow: 0 10px 34px rgb(20 34 14 / 0.28);
+}
+
+.time {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+#hour-shown {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+#hour {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--day);
+  cursor: pointer;
+}
+
+#hour::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+#hour::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+#follow {
+  justify-self: start;
+  grid-column: 1 / -1;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Keeps its place, so that the panel does not jump */
+#follow:disabled {
+  visibility: hidden;
+}
+
+.choices {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 8px;
+}
+
+.choices label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 2px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.choices label:hover {
+  background: rgb(85 117 58 / 0.12);
+}
+
+.choices label:has(:checked) {
+  background: var(--leaf);
+  color: #fff;
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+/* The picture and its word are the button; the radio itself stays reachable by keyboard */
+.choices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#garden:focus-visible {
+  outline: none;
+}
+
+#garden:focus-visible::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 4px solid var(--paper);
+  box-shadow: inset 0 0 0 3px var(--leaf);
+  pointer-events: none;
+}
+
+#garden[data-tool="seeds"] canvas,
+#garden[data-tool="shears"] canvas {
+  cursor: pointer;
+}
+
+#garden[data-tool="can"] canvas {
+  cursor: none;
+}
+
+/* The place on the ground that a tool points at */
+#mark,
+#name,
+#can {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+#mark {
+  box-sizing: border-box;
+  width: 120px;
+  height: 52px;
+  margin: -26px 0 0 -60px;
+  border: 3px solid #fffdf4;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(40 58 28 / 0.55), inset 0 0 0 2px rgb(40 58 28 / 0.35);
+}
+
+#mark[data-refused="true"] {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+#name {
+  padding: 3px 12px 5px;
+  border-radius: 999px;
+  background: rgb(251 247 234 / 0.94);
+  color: var(--ink);
+  font-style: italic;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  transition: opacity 0.2s;
+}
+
+#name.gone {
+  opacity: 0;
+}
+
+/* Water leaves the can at its top left corner, which is where the pointer is */
+#can {
+  width: 84px;
+  height: 63px;
+  margin: -17px 0 0 -11px;
+  transform-origin: 11px 17px;
+  transition: rotate 0.15s;
+}
+
+#can.pouring {
+  rotate: -24deg;
+}
+
+#bar {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+}
+
+#tools {
+  grid-template-columns: repeat(4, 74px);
+  gap: 4px;
+  margin: 0;
+  padding: 5px;
+  border-radius: 18px;
+  background: rgb(251 247 234 / 0.94);
+  color: var(--ink);
+  box-shadow: 0 4px 18px rgb(20 34 14 / 0.24);
+}
+
+#tools label {
+  padding: 7px 2px 6px;
+  border-radius: 13px;
+}
+
+/* Above the shears that it belongs to */
+#undo {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 18px rgb(20 34 14 / 0.24);
+  cursor: pointer;
+}
+
+#tray {
+  inset: auto 0 calc(max(14px, env(safe-area-inset-bottom)) + 88px);
+  box-sizing: border-box;
+  width: min(580px, calc(100vw - 24px));
+  max-height: calc(100dvh - 130px);
+  overflow: auto;
+  scroll-padding-bottom: 130px;
+  margin: 0 auto;
+  padding: 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 10px 34px rgb(20 34 14 / 0.28);
+}
+
+#tray .choices {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  margin: 0;
+}
+
+#tray .choices label {
+  align-content: start;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Always in reach, also when the seeds scroll */
+.invent {
+  position: sticky;
+  bottom: -16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px -16px -16px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid rgb(52 69 44 / 0.18);
+  background: var(--paper);
+}
+
+.invent button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--leaf);
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.invent button:hover {
+  background: rgb(85 117 58 / 0.12);
+}
+
+.invent button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.invent p {
+  flex: 1 1 200px;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.invent p:empty {
+  display: none;
+}
+
+#tray canvas {
+  width: 76px;
+  height: 84px;
+}
