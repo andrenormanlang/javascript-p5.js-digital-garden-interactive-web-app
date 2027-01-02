@@ -23,13 +23,9 @@ export class Sound {
     this.on = this.#remembered();
     button.addEventListener("click", () => this.turn(!this.on));
     this.#showButton();
-    // Browsers only allow sound after the visitor has touched the page or pressed a key
-    const wake = () => {
-      if (this.on) this.#start();
-      if (this.#started) events.forEach((name) => removeEventListener(name, wake, true));
-    };
-    const events = ["pointerup", "keydown", "click"];
-    events.forEach((name) => addEventListener(name, wake, true));
+    // Browsers only allow sound after the visitor has touched the page or pressed a key. A phone can refuse
+    // a swipe and accept the next tap, and it stops the sound for a call, so every touch tries again.
+    for (const name of ["pointerup", "touchend", "keydown", "click"]) addEventListener(name, () => this.#wake(), true);
     document.addEventListener("visibilitychange", () => this.#pauseOrGo());
   }
 
@@ -55,18 +51,26 @@ export class Sound {
     this.button.setAttribute("aria-pressed", this.on);
   }
 
+  #wake() {
+    if (!this.on) return;
+    this.#start();
+    if (this.#started && Tone.getContext().rawContext.state !== "running") this.#pauseOrGo();
+  }
+
   // A garden that nobody hears or sees uses no power
   #pauseOrGo() {
     if (!this.#started) return;
     const { rawContext } = Tone.getContext();
-    if (this.on && !document.hidden) rawContext.resume();
-    else rawContext.suspend();
+    // A phone may refuse; the next touch tries again
+    (this.on && !document.hidden ? rawContext.resume() : rawContext.suspend()).catch(() => {});
   }
 
   #start() {
     if (this.#started || typeof Tone === "undefined") return;
     this.#started = true;
-    Tone.start();
+    // Without this, the silent switch of an iPhone also silences the garden
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    Tone.start().catch(() => {});
     const out = new Tone.Limiter(-3).toDestination();
     const room = new Tone.Reverb({ decay: 3.6, preDelay: 0.03, wet: 0.34 }).connect(out);
     this.#notes = Array.from({ length: MOST_NOTES }, () => {
