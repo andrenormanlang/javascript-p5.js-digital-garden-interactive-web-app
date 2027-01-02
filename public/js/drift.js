@@ -9,7 +9,7 @@ function waterDrop() {
   const ctx = canvas.getContext("2d");
   const shine = ctx.createLinearGradient(0, 0, 0, 20);
   shine.addColorStop(0, "rgba(226,240,250,0)");
-  shine.addColorStop(0.7, "rgba(214,234,248,0.85)");
+  shine.addColorStop(0.7, "rgba(196,226,248,0.9)");
   shine.addColorStop(1, "rgba(255,255,255,0.95)");
   ctx.fillStyle = shine;
   ctx.beginPath();
@@ -18,7 +18,7 @@ function waterDrop() {
   ctx.arc(4, 16, 2.8, 0, Math.PI);
   ctx.quadraticCurveTo(0.5, 13, 4, 0);
   ctx.fill();
-  return (drop = { on: { canvas, x: 0, y: 0, w: 8, h: 20 }, left: 2, top: 5, width: 4, height: 10 });
+  return (drop = { on: { canvas, x: 0, y: 0, w: 8, h: 20 }, left: 2.5, top: 7, width: 5, height: 14 });
 }
 
 const any = (min, max) => min + Math.random() * (max - min);
@@ -43,6 +43,14 @@ export class Drift {
   // One petal that a strong wind takes from a flower
   blown(image, x, y, scale) {
     this.list.push({ kind: "seed", image, x, y, vx: any(60, 120), vy: any(-50, -10), fall: any(8, 20), ground: Infinity, angle: any(0, 6), spin: any(-3, 3), scale: scale * any(0.6, 0.9), wait: 0, rest: any(5, 8) });
+  }
+
+  // Water from the can, for as long as it is held
+  pour(x, y, ground, scale, seconds) {
+    this.owed = Math.min(6, (this.owed ?? 0) + seconds * 90);
+    for (; this.owed >= 1; this.owed--) {
+      this.list.push({ kind: "drop", image: waterDrop(), x: x + any(-9, 5) * scale, y: y + any(-4, 6), vx: any(-70, 10) * scale, vy: any(20, 90), fall: 900, ground: ground + any(-10, 14) * scale, angle: 0.06, spin: 0, scale: scale * any(0.7, 1.15), wait: 0, rest: 0.05 });
+    }
   }
 
   drops(x, y, ground, scale) {
@@ -73,11 +81,11 @@ export class Drift {
   }
 
   draw(ctx, density) {
-    for (const { image, x, y, angle, scale, wait, rest } of this.list) {
+    for (const { kind, image, x, y, angle, scale, wait, rest } of this.list) {
       if (wait > 0 || !image) continue;
       const c = Math.cos(angle) * scale * density;
       const s = Math.sin(angle) * scale * density;
-      ctx.globalAlpha = Math.min(1, rest * 0.5 + 0.1);
+      ctx.globalAlpha = kind === "drop" ? 0.95 : Math.min(1, rest * 0.5 + 0.1);
       ctx.setTransform(c, s, -s, c, x * density, y * density);
       const { on } = image;
       ctx.drawImage(on.canvas, on.x, on.y, on.w, on.h, -image.left, -image.top, image.width, image.height);

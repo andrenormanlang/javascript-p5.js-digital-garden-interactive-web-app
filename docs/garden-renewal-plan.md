@@ -81,9 +81,9 @@ A living botanical illustration that is calm and fun to touch. No score, no losi
 All on one branch with a Vercel preview. The live site stays as it is until the end.
 
 1. New base and 3 finished species: rose, poppy, lavender, each with its Base. Done; André approved the look.
-2. The other 9 species, drooping, saving. Until step 4 brings the watering can, a tap waters a plant.
-3. Light, Garden Time, weather, rainbow, aurora. The sky button and its panel came with this step. Rain waters the plants.
-4. Tools and controls.
+2. The other 9 species, drooping, saving. Done.
+3. Light, Garden Time, weather, rainbow, aurora. The sky button and its panel came with this step. Rain waters the plants. Done.
+4. Tools and controls. Small screens have room for 20 plants, large ones for 60. The sound button comes with the sound. Done.
 5. Voices and recordings.
 6. Wildlife, AI species, discoveries.
 7. Tests on phone and computer, then the live site.

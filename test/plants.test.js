@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Plant } from "../public/js/plant.js";
 import { paintPixels } from "../public/js/paint/painter.js";
 import { makeRandom } from "../public/js/random.js";
 import { SPECIES } from "../public/js/species/index.js";
@@ -46,6 +47,19 @@ test("plants only ask for paintings that exist", () => {
       const parts = [base, front, ...stems.flatMap((s) => [s.look, ...s.leaves]), ...heads.flatMap((h) => [h, h.bud, h.bare, h.petal, h.stalk])];
       for (const part of parts.filter(Boolean)) {
         expect(part.variant).toBeLessThan(paintings[part.painting].count);
+      }
+    }
+  }
+});
+
+test("every stem of every species has a real place, upright and drooping", () => {
+  for (const species of Object.keys(SPECIES)) {
+    for (const moisture of [0, 1]) {
+      for (let seed = 1; seed < 12; seed++) {
+        const plant = new Plant({ species, across: 0.5, depth: 0.5, seed, moisture });
+        plant.pose(1);
+        const points = plant.stems.flatMap((stem) => stem.points);
+        expect({ species, broken: points.filter(({ x, y, angle }) => !Number.isFinite(x + y + angle)).length }).toEqual({ species, broken: 0 });
       }
     }
   }

@@ -4,14 +4,15 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 > The garden is being renewed on this branch. See the [plan](docs/garden-renewal-plan.md),
 > the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
-> Sound, tools and AI species come back in the next steps.
+> Sound and AI species come back in the next steps.
 
 ## Features
 
 - Twelve species, from sunflowers to fern and tall grass, drawn by code as a living botanical illustration
 - Every plant is different and grows out of real soil, with its own roots
 - Flowers open, drop their petals and bloom again; dandelions send their seeds into the wind
-- Dry plants droop and recover when you tap them to water them
+- Four tools: the hand brushes, seeds plant any of the twelve species, the watering can revives dry, drooping plants, and the shears remove a plant (with undo)
+- Everything works with a mouse, a finger or the keyboard
 - The light follows your own clock, from dawn to a night with moon and stars, or the hour you choose
 - Sun, wind, rain, storm and fog change by themselves or as you choose; rain waters the plants
 - A rainbow when the sun returns after rain, and an aurora on some clear nights
@@ -41,6 +42,10 @@ An interactive digital garden that combines visual art, procedural animation, an
 │   ├── js/sky-panel.js   # The panel for time and weather
 │   ├── js/plant.js       # One plant: place, movement and drawing
 │   ├── js/stem.js        # How a stem bends
+│   ├── js/tools.js       # Hand, seeds, watering can and shears
+│   ├── js/tray.js        # The Seed Tray
+│   ├── js/ground.js      # Where plants can stand, and how many
+│   ├── js/words.js       # Messages in the sky and for screen readers
 │   ├── js/life.js        # Drying, drooping and flowering
 │   ├── js/save.js        # Remembers the garden in the browser
 │   ├── js/drift.js       # Falling petals, seeds and drops

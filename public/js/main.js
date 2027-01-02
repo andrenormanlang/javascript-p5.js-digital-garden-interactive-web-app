@@ -13,7 +13,9 @@ import { MOST_PLANTS, load, save } from "./save.js";
 import { Sky } from "./sky.js";
 import { openSkyPanel } from "./sky-panel.js";
 import { SPECIES } from "./species/index.js";
+import { Tools } from "./tools.js";
 import { WEATHERS, Weather } from "./weather.js";
+import { say } from "./words.js";
 
 // p5.js checks every call for mistakes unless told not to, which costs time
 p5.disableFriendlyErrors = true;
@@ -23,10 +25,28 @@ const address = new URLSearchParams(location.search);
 // For tests: ?plants=60 shows a garden of that size, ?new starts again, ?plain draws without WebGL,
 // and ?hour=21.5, ?weather=rain and ?event=rainbow or aurora choose the sky
 const asked = Number(address.get("plants"));
-const hint = document.querySelector("#hint");
 
-const garden = { plants: [], meadow: null, scene: [], drift: new Drift() };
-let hand = null; // Where the visitor's pointer is and how fast it moves
+const garden = {
+  plants: [],
+  meadow: null,
+  scene: [],
+  drift: new Drift(),
+  add(plant) {
+    plant.place(this.meadow);
+    this.plants.push(plant);
+    changed();
+  },
+  cut(plant) {
+    plant.leave(this.drift);
+    keep();
+  },
+};
+
+const keep = () => asked || save(garden.plants);
+function changed() {
+  setScene();
+  keep();
+}
 let time = 0;
 
 const gardenTime = new GardenTime();
@@ -56,7 +76,7 @@ function firstPlants(width) {
   });
 }
 
-// Everything that stands in the meadow, from back to front
+// Paints the landscape for the size of the window and puts the plants in it
 function arrange(p) {
   garden.meadow = new Meadow(p.width, p.height, p.pixelDensity());
   const { meadow, plants } = garden;
@@ -64,12 +84,18 @@ function arrange(p) {
   garden.air = new Air(p.width, p.height, meadow.plantScale);
   painted = ""; // Everything needs its light again
   plants.forEach((plant) => plant.place(meadow));
+  setScene();
+}
+
+// Everything that stands in the meadow, from back to front
+function setScene() {
+  const { meadow, plants, air } = garden;
   const clear = (tuft) => plants.every((plant) => Math.hypot(tuft.x - plant.x, (tuft.y - plant.y) * 2.1) > 50 * plant.scale);
   garden.scene = [
     ...plants.map((plant) => ({ y: plant.y, plant })),
     ...meadow.tufts.filter(clear).map((tuft) => ({ y: tuft.y, tuft })),
     ...plants.flatMap((plant) => meadow.grassAround(plant)).map((tuft) => ({ y: tuft.y, tuft })),
-    ...garden.air.banks.map((bank) => ({ y: bank.y, bank })),
+    ...air.banks.map((bank) => ({ y: bank.y, bank })),
   ].sort((a, b) => a.y - b.y);
 }
 
@@ -103,10 +129,10 @@ function relight(hour) {
 // Tells visitors who cannot see the garden what the sky is like
 const SAID = { sun: "in clear weather", wind: "in a strong wind", rain: "in the rain", storm: "in a thunderstorm", fog: "in the fog" };
 let said = "";
-function describe(canvas) {
+function describe() {
   const part = light.night > 0.45 ? "at night" : light.sun.warm > 0.5 ? "in the low sun" : "by day";
   const text = `A meadow with flowers, fern and tall grass, ${part}, ${SAID[weather.kind]}${weather.rainbow > 0.5 ? ", with a rainbow" : ""}${weather.aurora > 0.5 ? ", with an aurora" : ""}`;
-  if (text !== said) canvas.setAttribute("aria-label", (said = text));
+  if (text !== said) document.querySelector("#garden").setAttribute("aria-label", (said = text));
 }
 
 // Rain waters every plant, and a strong wind carries petals away
@@ -114,20 +140,9 @@ function weatherOnPlants(seconds) {
   const { rain, wind: strength } = weather.air;
   if (rain > 0.05) garden.plants.forEach((plant) => plant.water((rain * seconds) / 20));
   if (strength > 1.7 && Math.random() < seconds * 0.9 * (calm.matches ? 0.2 : 1)) {
-    const loose = garden.plants[Math.floor(Math.random() * garden.plants.length)].looseHead();
+    const loose = garden.plants[Math.floor(Math.random() * garden.plants.length)]?.looseHead();
     if (loose) garden.drift.blown(loose.image, loose.x, loose.y, garden.meadow.plantScale);
   }
-}
-
-// Until the watering can exists, a tap waters the nearest plant
-function water(x, y) {
-  const [nearest] = garden.plants.map((plant) => ({ plant, far: plant.distanceTo(x, y) })).sort((a, b) => a.far - b.far);
-  if (!nearest || nearest.far > 55) return;
-  const { plant } = nearest;
-  plant.water();
-  garden.drift.drops(plant.x, Math.min(y, plant.y - 40 * plant.scale), plant.y, plant.scale);
-  hint.classList.add("gone");
-  if (!asked) save(garden.plants);
 }
 
 // Tells the visitor what to do when the first plant droops
@@ -135,24 +150,10 @@ let helped = false;
 function helpThirsty() {
   if (helped || !garden.plants.some((plant) => plant.complete && plant.droop > 0.3)) return;
   helped = true;
-  hint.textContent = "Tap a drooping plant to water it";
-  hint.classList.remove("gone");
+  if (tools.tool !== "can") say("Some plants are thirsty. Take the watering can");
 }
 
-function watchHand(canvas) {
-  canvas.addEventListener("pointermove", (event) => {
-    const now = performance.now();
-    const seconds = hand ? Math.max(0.008, (now - hand.at) / 1000) : 1;
-    const speed = hand && seconds < 0.2 ? (event.offsetX - hand.x) / seconds : 0;
-    hand = { x: event.offsetX, y: event.offsetY, speed, at: now };
-    if (!helped && Math.abs(speed) > 200 && event.offsetY > garden.meadow.horizon) hint.classList.add("gone");
-  });
-  const release = () => (hand = null);
-  canvas.addEventListener("pointerleave", release);
-  canvas.addEventListener("pointerup", (event) => event.pointerType !== "mouse" && release());
-  canvas.addEventListener("pointercancel", release);
-  canvas.addEventListener("click", ({ offsetX: x, offsetY: y }) => water(x, y));
-}
+let tools;
 
 new p5((p) => {
   let studio;
@@ -161,17 +162,18 @@ new p5((p) => {
   p.setup = () => {
     p.pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
     const canvas = p.createCanvas(p.windowWidth, p.windowHeight).elt;
-    canvas.setAttribute("role", "img");
-    watchHand(canvas);
+    const surface = document.querySelector("#garden");
     openSkyPanel(gardenTime, weather);
     const saved = asked || address.has("new") ? null : load();
     garden.plants = saved ? saved.map((plant) => new Plant(plant)) : firstPlants(p.width);
     arrange(p);
+    tools = new Tools(surface, canvas, garden);
+    if (!garden.plants.length) say("Choose a seed and plant it");
     studio = makeStudio(Math.min(2.2, garden.meadow.plantScale * 1.12 * p.pixelDensity()));
     if (asked) return;
-    setInterval(() => save(garden.plants), 10000);
-    document.addEventListener("visibilitychange", () => document.hidden && save(garden.plants));
-    addEventListener("pagehide", () => save(garden.plants));
+    setInterval(keep, 10000);
+    document.addEventListener("visibilitychange", () => document.hidden && keep());
+    addEventListener("pagehide", keep);
   };
 
   p.windowResized = () => {
@@ -182,13 +184,17 @@ new p5((p) => {
   p.draw = () => {
     const seconds = Math.min(0.05, p.deltaTime / 1000);
     time += seconds;
-    if (hand && performance.now() - hand.at > 90) hand.speed = 0;
+    tools.move(seconds, studio);
+    if (garden.plants.some((plant) => plant.leaving && plant.gone >= 1)) {
+      garden.plants = garden.plants.filter((plant) => !(plant.leaving && plant.gone >= 1));
+      changed();
+    }
     const ctx = p.drawingContext;
     const { meadow, sky, air, plants, scene, drift } = garden;
 
     for (const plant of plants) {
       plant.ready(studio);
-      plant.move(seconds, wind, hand?.speed ? hand : null, drift);
+      plant.move(seconds, wind, tools.hand?.speed ? tools.hand : null, drift);
     }
     if (!garden.standing && plants.every((plant) => plant.complete)) {
       garden.standing = true;
@@ -203,7 +209,7 @@ new p5((p) => {
     weatherOnPlants(seconds);
     sky.move(seconds, weather, calm.matches);
     air.move(seconds);
-    describe(ctx.canvas);
+    describe();
 
     sky.draw(ctx, weather);
     ctx.drawImage(garden.land, 0, 0, p.width, p.height);

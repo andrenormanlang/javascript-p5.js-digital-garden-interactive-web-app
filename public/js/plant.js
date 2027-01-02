@@ -6,6 +6,7 @@ import { SPECIES } from "./species/index.js";
 import { pointAt, stemPoints, swing } from "./stem.js";
 
 const GROW_SECONDS = 2.2;
+const LEAVE_SECONDS = 0.7;
 
 export class Plant {
   // across and depth are shares of the meadow, 0 to 1, so a plant keeps its place when the window changes.
@@ -19,10 +20,11 @@ export class Plant {
     this.base = shape.base;
     this.front = shape.front;
     this.stems = shape.stems.map((stem) => ({
+      curve: 0,
       ...stem,
       heads: [stem.head, ...(stem.side ?? [])].filter(Boolean).map((head) => ({ ...head, rhythm: bloomRhythm(random) })),
       // A dry stem hangs to the side it already leans to
-      hangs: Math.sign(stem.angle + stem.curve * 0.5) || 1,
+      hangs: Math.sign(stem.angle + (stem.curve ?? 0) * 0.5) || 1,
       state: { bend: 0, speed: 0 },
       phase: random.next() * 20,
     }));
@@ -47,6 +49,14 @@ export class Plant {
     return this.complete;
   }
 
+  // All flowers open, for a picture in the Seed Tray
+  bloom() {
+    for (const stem of this.stems) {
+      stem.hooked = 0;
+      for (const head of stem.heads) head.bloom = { stage: "open", part: 0 };
+    }
+  }
+
   place(meadow) {
     const spot = meadow.spot(this.across, this.depth);
     this.x = spot.x;
@@ -56,6 +66,35 @@ export class Plant {
 
   water(amount = 1) {
     this.moisture = Math.min(1, this.moisture + amount);
+  }
+
+  // A push, as if a hand went by
+  nudge(strength) {
+    for (const stem of this.stems) stem.state.speed += strength * stem.flex;
+  }
+
+  // Cut by the visitor; the garden takes it away when it is gone
+  leave(drift) {
+    this.leaving = true;
+    this.gone = 0;
+    for (const stem of this.stems) {
+      for (const head of stem.heads) {
+        if (head.bloom.stage !== "open" || !head.petal?.image || !head.place || head.seeds) continue;
+        drift.petals(head.petal.image, this.x + head.place.x * this.scale, this.y + head.place.y * this.scale, this.y, this.scale);
+      }
+    }
+  }
+
+  comeBack() {
+    this.leaving = false;
+    this.gone = this.shown = 0;
+  }
+
+  // The highest point on the screen
+  top() {
+    let top = 0;
+    for (const { points = [] } of this.stems) for (const point of points) top = Math.min(top, point.y);
+    return this.y + (top - 24) * this.scale;
   }
 
   // Looks up the stage of every flower and returns what has just fallen off
@@ -78,6 +117,7 @@ export class Plant {
 
   move(seconds, wind, brush, drift) {
     if (!this.complete) return;
+    if (this.leaving) this.gone = Math.min(1, this.gone + seconds / LEAVE_SECONDS);
     this.shown += seconds;
     this.age += seconds;
     this.moisture = dry(this.moisture, seconds, this.thirst);
@@ -124,15 +164,16 @@ export class Plant {
   }
 
   // Drawing is done in as few steps as possible: many small ones make a full garden slow
-  // shade is how clearly the sun throws shadows, 0 to 1
+  // shade is how clearly the sun throws shadows, 0 to 1; null leaves the shadow out
   draw(ctx, density, shade = 1) {
     if (!this.complete) return;
-    const growth = smooth(0, GROW_SECONDS, this.shown);
+    const gone = this.gone ?? 0;
+    const growth = smooth(0, GROW_SECONDS, this.shown) * (1 - gone * 0.6);
     const size = this.scale * density;
     const origin = [this.x * density, this.y * density, size];
     const droop = this.droop * this.soft;
-    const visible = clamp(this.shown * 2);
-    ctx.globalAlpha = visible * mix(0.45, 1, shade);
+    const visible = clamp(this.shown * 2) * (1 - gone);
+    ctx.globalAlpha = shade === null ? 0 : visible * mix(0.45, 1, shade);
 
     // The shadow of the whole plant falls to the right, away from the sun
     ctx.setTransform(size, 0, 0.5 * size, 0.3 * size, origin[0] + 30 * size, origin[1] + 2 * size);
@@ -141,11 +182,7 @@ export class Plant {
     image(ctx, origin, this.base.image, 0, 0, 0, 1);
 
     const { stems } = this;
-    for (const stem of stems) {
-      const hook = (stem.hook ?? 0) * (stem.hooked ?? 0);
-      const shape = { ...stem, hook, steps: Math.abs(hook) > 0.3 ? 14 : stem.steps + (droop > 0.25 ? 2 : 0), curve: stem.curve + stem.hangs * droop * 1.75 };
-      stem.points = stemPoints(shape, stem.state.bend * (1 - droop * 0.5), 0.25 + 0.75 * growth);
-    }
+    this.pose(growth);
     for (const stem of stems) this.drawLeaves(ctx, origin, stem, growth, droop, true);
     for (const stem of stems) drawStem(ctx, origin, stem);
     for (const stem of stems) {
@@ -154,6 +191,36 @@ export class Plant {
     }
     if (this.front) image(ctx, origin, this.front.image, 0, 0, 0, 1);
     ctx.globalAlpha = 1;
+  }
+
+  // Works out the line of every stem
+  pose(growth) {
+    const droop = this.droop * this.soft;
+    for (const stem of this.stems) {
+      const hook = (stem.hook ?? 0) * (stem.hooked ?? 0);
+      const shape = { ...stem, hook, steps: Math.abs(hook) > 0.3 ? 14 : stem.steps + (droop > 0.25 ? 2 : 0), curve: stem.curve + stem.hangs * droop * 1.75 };
+      stem.points = stemPoints(shape, stem.state.bend * (1 - droop * 0.5), 0.25 + 0.75 * growth);
+    }
+  }
+
+  // Draws the whole plant into a small picture of the given size
+  portrait(ctx, width, height, density) {
+    Object.assign(this, { x: 0, y: 0, scale: 1, shown: 9 });
+    this.pose(1);
+    // Everything must fit: the soil, the tips of the stems and the whole flowers
+    let [wide, high] = [62, 0];
+    for (const { points, heads } of this.stems) {
+      for (const point of points) [wide, high] = [Math.max(wide, Math.abs(point.x) + 20), Math.max(high, 8 - point.y)];
+      for (const head of heads) {
+        const tip = pointAt(points, head.at ?? 1);
+        const size = (Math.max(head.image.height, head.image.width) * head.scale) / 2 + (head.out ?? 0);
+        [wide, high] = [Math.max(wide, Math.abs(tip.x) + size), Math.max(high, size - tip.y, head.image.top * head.scale + 4 - tip.y)];
+      }
+    }
+    const base = 34;
+    const scale = Math.min(width / 2 / wide, height / (base + high));
+    Object.assign(this, { x: width / 2, y: height - base * scale, scale });
+    this.draw(ctx, density, null);
   }
 
   drawLeaves(ctx, origin, stem, growth, droop, behind) {

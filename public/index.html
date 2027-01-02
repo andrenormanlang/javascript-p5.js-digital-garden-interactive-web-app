@@ -8,8 +8,37 @@
     <link rel="stylesheet" href="/styles/garden.css" />
   </head>
   <body>
-    <main id="garden"></main>
-    <p id="hint">Brush the flowers</p>
+    <main id="garden" tabindex="0" role="application" aria-label="A meadow with flowers" aria-describedby="keys" data-tool="hand"></main>
+    <p id="keys" class="unseen">The arrow keys choose a plant, or a place for a seed. Enter uses the tool that you hold.</p>
+    <p id="hint" role="status">Brush the flowers</p>
+    <p id="aloud" class="unseen" aria-live="polite"></p>
+    <span id="mark" aria-hidden="true" hidden></span>
+    <span id="name" class="gone" aria-hidden="true"></span>
+    <span id="can" aria-hidden="true" hidden><svg viewBox="0 0 96 72">
+      <path d="M70 26c20-6 24 26 2 30" fill="none" stroke="#34452c" stroke-width="8" /><path d="M70 26c20-6 24 26 2 30" fill="none" stroke="#7fa08f" stroke-width="4" />
+      <path d="M44 22c4-16 24-16 26 0" fill="none" stroke="#34452c" stroke-width="7" /><path d="M44 22c4-16 24-16 26 0" fill="none" stroke="#7fa08f" stroke-width="3.4" />
+      <path d="M42 52 14 24l5-5 25 17Z" fill="#8fb09e" stroke="#34452c" stroke-width="2" stroke-linejoin="round" />
+      <path d="m8 29 15-15-4-4L4 25Z" fill="#b5cdbf" stroke="#34452c" stroke-width="2" stroke-linejoin="round" />
+      <path d="M40 22h34l3 42H37Z" fill="#8fb09e" stroke="#34452c" stroke-width="2" stroke-linejoin="round" /><path d="M44 26h7l-2 34h-8Z" fill="#c3d8cb" /><path d="M39 33h36M38 56h38" fill="none" stroke="#34452c" stroke-opacity="0.4" stroke-width="1.5" />
+      <ellipse cx="57" cy="22" rx="17" ry="4" fill="#5d7d6c" stroke="#34452c" stroke-width="2" />
+    </svg></span>
+
+    <div id="bar">
+      <fieldset id="tools" class="choices">
+        <legend class="unseen">Tool</legend>
+        <label><input type="radio" name="tool" value="hand" checked /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.6-1.3-6-3.6L4.3 13.6a1.6 1.6 0 0 1 2.6-1.8L8 13.4" /></svg>Hand</label>
+        <label><input type="radio" name="tool" value="seeds" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 14c-5 0-7.5-2.5-7.5-7 5 0 7.5 2.5 7.5 7ZM12 11c0-4 2.5-6.5 7.5-6.5 0 4.5-2.5 6.5-7.5 6.5ZM7 21h10" /></svg>Seeds</label>
+        <label><input type="radio" name="tool" value="can" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h9l.8 11H8.2ZM8.8 14.5 3.5 8.5M2.3 9.7l2.4-2.4M10.5 9a3 3 0 0 1 6 0M18.2 11.5c3.6-1 4 5 .4 5.5" /></svg>Water</label>
+        <label><input type="radio" name="tool" value="shears" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="18" r="2.8" /><circle cx="17.5" cy="18" r="2.8" /><path d="M8 15.6 16.5 3M16 15.6 7.5 3" /></svg>Shears</label>
+      </fieldset>
+      <button id="undo" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9" /></svg>Undo</button>
+    </div>
+
+    <section id="tray" popover aria-label="Seed Tray">
+      <fieldset class="choices">
+        <legend>Choose a seed</legend>
+      </fieldset>
+    </section>
 
     <button id="sky-button" popovertarget="sky" aria-label="Time and weather">
       <svg class="icon by-day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" /><path d="M9 2v1.4M3.9 4l1 1M2.5 9h1.4M14.1 4l-1 1M8 20h9.3a3.6 3.6 0 0 0 .5-7.1 5.2 5.2 0 0 0-10-.6A3.9 3.9 0 0 0 8 20Z" /></svg>
@@ -23,7 +52,7 @@
         <input id="hour" type="range" min="0" max="1439" step="5" />
         <button id="follow" type="button">Follow my clock</button>
       </div>
-      <fieldset>
+      <fieldset class="choices">
         <legend>Weather</legend>
         <label><input type="radio" name="weather" value="" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1M17.8 3v4.2h-4.2M6.2 21v-4.2h4.2" /></svg>Changing</label>
         <label><input type="radio" name="weather" value="sun" /><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></svg>Sun</label>

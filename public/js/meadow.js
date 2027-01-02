@@ -1,5 +1,6 @@
 // The landscape: hills, ground and grass. It is painted once for each window size; the sky above it stays empty.
 
+import { Ground } from "./ground.js";
 import { clamp, cloudNoise, makeRandom, mix, noise, smooth } from "./random.js";
 
 export const layer = (width, height) => {
@@ -14,23 +15,13 @@ export const gradient = (ctx, y0, y1, stops) => {
   return g;
 };
 
-export class Meadow {
+export class Meadow extends Ground {
   constructor(width, height, density) {
-    this.width = width;
-    this.height = height;
+    super(width, height);
     this.density = density;
-    this.horizon = height * 0.44;
-    // Plants are smaller on small screens
-    this.plantScale = clamp(Math.min(height / 720, 0.6 + width / 2100), 0.68, 1.4);
     this.land = this.paintLand();
     this.blades = this.paintBlades();
     this.tufts = this.plantGrass();
-  }
-
-  // Where a plant stands: depth 0 is far away, 1 is close
-  spot(across, depth) {
-    const y = mix(this.height * 0.64, this.height * 0.95, depth);
-    return { x: mix(0.05, 0.95, across) * this.width, y, scale: this.plantScale * mix(0.56, 1.08, depth) };
   }
 
   paintLand() {
@@ -187,7 +178,9 @@ export class Meadow {
   }
 
   tuft(random, across, depth, size = 1) {
-    const { x, y, scale } = this.spot(across * 1.12 - 0.06, depth);
+    const { x, scale } = this.spot(across * 1.12 - 0.06, depth);
+    // Grass also grows in front of the plants, behind the tool bar
+    const y = mix(this.back, this.height * 0.95, depth);
     return { x, y, scale: scale * size * random.between(0.55, 1), image: Math.floor(random.next() * 8), flip: random.next() < 0.5 ? -1 : 1, phase: random.next() * 9 };
   }
 

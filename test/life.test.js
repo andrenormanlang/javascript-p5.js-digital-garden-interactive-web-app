@@ -52,7 +52,7 @@ test("a clock that was set back does no harm", () => {
 });
 
 test("damaged or foreign data never breaks the garden", () => {
-  for (const text of [null, "", "nonsense", "{}", "null", "[]", '{"version":9,"plants":[]}', '{"version":1,"plants":[]}', '{"version":1,"plants":[null,3]}']) {
+  for (const text of [null, "", "nonsense", "{}", "null", "[]", '{"version":9,"plants":[]}', '{"version":1,"plants":[null,3]}']) {
     expect(unpack(text, NOW)).toBeNull();
   }
   const bad = [{ ...rose, species: "constructor" }, { ...rose, species: "cactus" }, { ...rose, seed: "x" }, { ...rose, age: null }];

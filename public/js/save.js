@@ -11,7 +11,7 @@ export const MOST_PLANTS = 60;
 export const pack = (plants, now) =>
   JSON.stringify({
     version: VERSION, savedAt: now,
-    plants: plants.map(({ species, across, depth, seed, age, moisture }) => ({ species, across, depth, seed, age, moisture })),
+    plants: plants.filter((plant) => !plant.leaving).map(({ species, across, depth, seed, age, moisture }) => ({ species, across, depth, seed, age, moisture })),
   });
 
 // Returns the saved plants as they are now, or null if there is no usable garden
@@ -30,7 +30,8 @@ export function unpack(text, now) {
     .map(({ species, across, depth, seed, age, moisture }) => ({
       species, across: clamp(across), depth: clamp(depth), seed, age: Math.max(0, age) + away, moisture: dryWhileAway(clamp(moisture), away, SPECIES[species].thirst),
     }));
-  return plants.length ? plants : null;
+  // A garden that the visitor emptied stays empty
+  return plants.length || !saved.plants.length ? plants : null;
 }
 
 // Private windows and full storage may refuse; the garden then simply starts anew next time
