@@ -37,18 +37,18 @@ test("a flower goes through all stages in order and blooms again", () => {
 });
 
 test("a saved garden comes back the same", () => {
-  expect(unpack(pack([rose], NOW), NOW)).toEqual([rose]);
+  expect(unpack(pack([rose], NOW), NOW).plants).toEqual([rose]);
 });
 
 test("the time away counts, but leaves plants only a little thirsty", () => {
-  const [plant] = unpack(pack([rose], NOW), NOW + 86_400_000);
+  const [plant] = unpack(pack([rose], NOW), NOW + 86_400_000).plants;
   expect(plant.age).toBe(100 + 86400);
   expect(plant.moisture).toBe(0.3);
   expect(dryWhileAway(0.1, 1e9)).toBe(0.1);
 });
 
 test("a clock that was set back does no harm", () => {
-  expect(unpack(pack([rose], NOW), NOW - 5000)).toEqual([rose]);
+  expect(unpack(pack([rose], NOW), NOW - 5000).plants).toEqual([rose]);
 });
 
 test("damaged or foreign data never breaks the garden", () => {
@@ -56,6 +56,6 @@ test("damaged or foreign data never breaks the garden", () => {
     expect(unpack(text, NOW)).toBeNull();
   }
   const bad = [{ ...rose, species: "constructor" }, { ...rose, species: "cactus" }, { ...rose, seed: "x" }, { ...rose, age: null }];
-  expect(unpack(JSON.stringify({ version: 1, savedAt: NOW, plants: [...bad, rose] }), NOW)).toEqual([rose]);
-  expect(unpack(pack(Array(200).fill(rose), NOW), NOW)).toHaveLength(MOST_PLANTS);
+  expect(unpack(JSON.stringify({ version: 1, savedAt: NOW, plants: [...bad, rose] }), NOW).plants).toEqual([rose]);
+  expect(unpack(pack(Array(200).fill(rose), NOW), NOW).plants).toHaveLength(MOST_PLANTS);
 });

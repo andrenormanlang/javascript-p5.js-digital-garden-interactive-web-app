@@ -1,6 +1,7 @@
 // The Voice of every species, and the calm scale that all of them share
 
 import { clamp } from "./random.js";
+import { SPECIES } from "./species/index.js";
 
 // How each species sounds. ring is the brightness at the start, colour the relation of the two tones
 // that make it, rise and fall are in seconds, and loud evens out the differences.
@@ -18,6 +19,15 @@ export const VOICES = {
   grass: { colour: 1, ring: 0.8, rise: 0.14, fall: 1.5, loud: 0.9 },
   dandelion: { colour: 5, ring: 0.9, rise: 0.004, fall: 0.8, loud: 0.6 },
 };
+
+// What an invented species can sound like
+const INVENTED = {
+  soft: { colour: 2, ring: 0.9, rise: 0.05, fall: 2.2, loud: 0.85 },
+  bright: { colour: 4, ring: 1.6, rise: 0.005, fall: 1.4, loud: 0.65 },
+  bell: { colour: 3.5, ring: 2.6, rise: 0.004, fall: 3.2, loud: 0.6 },
+  wood: { colour: 1.4, ring: 1.3, rise: 0.003, fall: 0.6, loud: 0.95 },
+};
+export const voiceOf = (species) => VOICES[species] ?? INVENTED[SPECIES[species].recipe.voice];
 
 // Five notes that sound well together in every order. The scale changes with Garden Time.
 const SCALES = [
@@ -37,6 +47,20 @@ export function pitch({ tall, seed }, hour) {
   const start = root - 12 >= LOWEST ? root - 12 : root;
   const note = start + 12 * Math.floor(place / steps.length) + steps[place % steps.length];
   return 440 * 2 ** ((note - 69) / 12);
+}
+
+// Hears when notes of the hand rise five times in a row
+export class Tune {
+  #notes = [];
+
+  add(hertz, at) {
+    const last = this.#notes.at(-1);
+    if (last && (hertz <= last.hertz || at - last.at > 6)) this.#notes = [];
+    this.#notes.push({ hertz, at });
+    if (this.#notes.length < 5) return false;
+    this.#notes = [];
+    return true;
+  }
 }
 
 // Decides when the hand plays a note: once for every pass over a plant

@@ -1,5 +1,7 @@
 // Small things in the air: falling petals, dandelion seeds and drops of water
 
+import { mix } from "./random.js";
+
 let drop;
 function waterDrop() {
   if (drop) return drop;
@@ -45,6 +47,11 @@ export class Drift {
     this.list.push({ kind: "seed", image, x, y, vx: any(60, 120), vy: any(-50, -10), fall: any(8, 20), ground: Infinity, angle: any(0, 6), spin: any(-3, 3), scale: scale * any(0.6, 0.9), wait: 0, rest: any(5, 8) });
   }
 
+  // One seed that finds its place in the ground and grows there
+  sow(image, from, to, scale, done) {
+    this.list.push({ kind: "sown", image, from, to, ...from, angle: 0, scale, wait: 0, rest: 1, part: 0, takes: any(4.5, 6.5), sway: any(0, 6), done });
+  }
+
   // Water from the can, for as long as it is held
   pour(x, y, ground, scale, seconds) {
     this.owed = Math.min(6, (this.owed ?? 0) + seconds * 90);
@@ -63,6 +70,17 @@ export class Drift {
     for (const thing of this.list) {
       if (thing.wait > 0) {
         thing.wait -= seconds;
+        continue;
+      }
+      if (thing.kind === "sown") {
+        const part = (thing.part += seconds / thing.takes);
+        thing.x = mix(thing.from.x, thing.to.x, part) + Math.sin(part * 9 + thing.sway) * 12 * (1 - part);
+        thing.y = mix(thing.from.y, thing.to.y, part * part) - Math.sin(Math.PI * part) * 90 * thing.scale;
+        thing.angle = Math.sin(part * 9 + thing.sway + 1) * 0.25;
+        if (part >= 1) {
+          thing.rest = 0;
+          thing.done();
+        }
         continue;
       }
       if (thing.y >= thing.ground || thing.kind === "seed") thing.rest -= seconds;

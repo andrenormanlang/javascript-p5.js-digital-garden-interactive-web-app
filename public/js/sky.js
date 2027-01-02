@@ -92,7 +92,7 @@ export class Sky {
     }
   }
 
-  draw(ctx, { air, rainbow, aurora }) {
+  draw(ctx, { air, rainbow, aurora, wild }) {
     const { width: w, horizon, light, back: [sky] } = this;
     const clear = 1 - smooth(0.35, 0.95, air.cloud);
     ctx.drawImage(sky, 0, 0, w, horizon * 1.05);
@@ -103,7 +103,7 @@ export class Sky {
         ctx.drawImage(layer, 0, 0, w, horizon);
       });
     }
-    if (aurora > 0.01) this.drawAurora(ctx, aurora);
+    if (aurora > 0.01) this.drawAurora(ctx, aurora, wild);
     if (light.moon.shine > 0.01) {
       const size = this.height * 0.062;
       ctx.globalAlpha = light.moon.shine;
@@ -116,8 +116,17 @@ export class Sky {
     if (rainbow > 0.01) {
       // Opposite the sun
       const size = horizon * 1.34;
-      ctx.globalAlpha = rainbow * 0.58;
-      ctx.drawImage(this.bow, w * 0.7 - size, horizon * 1.1 - size * 0.98, size * 2, size);
+      const bow = (share, alpha) => {
+        const reach = size * share;
+        ctx.globalAlpha = rainbow * alpha;
+        ctx.drawImage(this.bow, w * 0.7 - reach, horizon * 1.1 - reach * 0.98, reach * 2, reach);
+      };
+      if (!wild) bow(1, 0.58);
+      // The psychedelic one: rainbows that slowly grow out of each other
+      else for (let i = 0; i < 7; i++) {
+        const part = (i / 7 + this.time * 0.02) % 1;
+        bow(0.25 + part * 1.5, 0.7 * smooth(0, 0.2, part) * smooth(1, 0.7, part));
+      }
     }
     if (this.flash > 0.35 && this.bolt) {
       ctx.lineJoin = "round";
@@ -150,8 +159,9 @@ export class Sky {
   }
 
   // Curtains of light: many thin rays side by side, painted small and shown large, so that they are soft
-  drawAurora(ctx, strength) {
+  drawAurora(ctx, strength, wild) {
     const [canvas, c] = this.curtain;
+    if (wild) this.rays ??= Array.from({ length: 36 }, (_, i) => paintWildRay(i * 10));
     const { width: w, height: h } = canvas;
     if ((this.frame = (this.frame ?? 0) + 1) % 2) {
       c.clearRect(0, 0, w, h);
@@ -165,8 +175,9 @@ export class Sky {
           const glow = smooth(0.12, 0.6, noise(u * 3.4 - t * 0.035 + band * 17, t * 0.045)) * (0.25 + 0.9 * fine * fine);
           const foot = h * (0.62 + band * 0.22 + (fold - 0.5) * 0.7);
           const tall = h * (0.5 + 0.34 * fine);
-          c.globalAlpha = clamp(glow * (band ? 0.62 : 0.85));
-          c.drawImage(this.ray, x, foot - tall, 1, tall * 1.12);
+          c.globalAlpha = clamp(glow * (band ? 0.62 : 0.85) * (wild ? 1.9 : 1));
+          const ray = wild ? this.rays[Math.floor((u * 1.6 + fold * 0.8 + t * 0.03 + band * 0.4) * this.rays.length) % this.rays.length] : this.ray;
+          c.drawImage(ray, x, foot - tall, 1, tall * 1.12);
         }
       }
     }
@@ -182,6 +193,15 @@ export class Sky {
 function paintRay() {
   const [canvas, ctx] = layer(1, 64);
   ctx.fillStyle = gradient(ctx, 0, 64, [[0, "rgba(130,70,190,0)"], [0.3, "rgba(120,86,196,0.3)"], [0.62, "rgba(62,190,150,0.5)"], [0.88, "rgba(120,246,172,0.95)"], [1, "rgba(120,246,172,0)"]]);
+  ctx.fillRect(0, 0, 1, 64);
+  return canvas;
+}
+
+// The same in any colour, for the psychedelic aurora
+function paintWildRay(hue) {
+  const [canvas, ctx] = layer(1, 64);
+  const at = (turn, alpha) => `hsla(${hue + turn},95%,62%,${alpha})`;
+  ctx.fillStyle = gradient(ctx, 0, 64, [[0, at(140, 0)], [0.3, at(120, 0.4)], [0.62, at(60, 0.6)], [0.88, at(0, 0.95)], [1, at(0, 0)]]);
   ctx.fillRect(0, 0, 1, 64);
   return canvas;
 }

@@ -14,6 +14,7 @@ export const WEATHERS = {
 const CHANGE_SECONDS = 5; // After this time most of a change has happened
 const RAINBOW_SECONDS = 75;
 const AURORA_CHANCE = 0.45;
+const WILD_CHANCE = 1 / 30; // That a Sky Event is a psychedelic one
 
 export class Weather {
   constructor(random, kind = "sun") {
@@ -28,6 +29,7 @@ export class Weather {
     this.bow = 0; // Seconds that a rainbow may still last
     this.dark = false;
     this.tonight = false;
+    this.wild = false;
   }
 
   // null lets the weather change by itself again
@@ -51,6 +53,8 @@ export class Weather {
     // A rainbow needs drops in the air and the sun at the same time
     const raining = air.rain > 0.2;
     this.wet = raining ? clamp(this.wet + seconds / 12) : clamp(this.wet - seconds / 90);
+    if (raining && !this.raining) this.wild = random.next() < WILD_CHANCE;
+    this.raining = raining;
     if (raining) this.bow = this.wet > 0.6 ? RAINBOW_SECONDS : 0;
     else this.bow = Math.max(0, this.bow - seconds);
     const bow = raining ? 0 : smooth(0, 15, this.bow) * smooth(0.3, 0.7, sunshine);
@@ -58,7 +62,10 @@ export class Weather {
 
     // Whether an aurora comes is decided once, when a night begins
     const dark = night > 0.9;
-    if (dark && !this.dark) this.tonight = random.next() < AURORA_CHANCE;
+    if (dark && !this.dark) {
+      this.tonight = random.next() < AURORA_CHANCE;
+      this.wild = random.next() < WILD_CHANCE;
+    }
     this.dark = dark;
     const glow = dark && this.tonight ? smooth(0.5, 0.25, air.cloud) * (1 - air.fog) : 0;
     this.aurora = mix(this.aurora, glow, 1 - Math.exp(-seconds / 4));

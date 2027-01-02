@@ -2,6 +2,7 @@
 
 import { Air } from "./air.js";
 import { makeBatch } from "./batch.js";
+import { Discoveries } from "./discoveries.js";
 import { Drift } from "./drift.js";
 import { GardenTime, lightAt } from "./light.js";
 import { Meadow } from "./meadow.js";
@@ -13,9 +14,11 @@ import { MOST_PLANTS, load, save } from "./save.js";
 import { Sky } from "./sky.js";
 import { openSkyPanel } from "./sky-panel.js";
 import { Sound } from "./sound.js";
-import { SPECIES } from "./species/index.js";
+import { OWN, SPECIES, learn } from "./species/index.js";
 import { Tools } from "./tools.js";
+import { Passes } from "./voice.js";
 import { WEATHERS, Weather } from "./weather.js";
+import { Wildlife } from "./wildlife.js";
 import { say } from "./words.js";
 
 // p5.js checks every call for mistakes unless told not to, which costs time
@@ -24,11 +27,12 @@ p5.disableFriendlyErrors = true;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const address = new URLSearchParams(location.search);
 // For tests: ?plants=60 shows a garden of that size, ?new starts again, ?plain draws without WebGL,
-// and ?hour=21.5, ?weather=rain and ?event=rainbow or aurora choose the sky
+// ?hour=21.5, ?weather=rain and ?event=rainbow or aurora choose the sky, and ?wild makes that event psychedelic
 const asked = Number(address.get("plants"));
 
 const garden = {
   plants: [],
+  invented: [], // Recipes of the species that the AI or a Cross has made, the newest last
   meadow: null,
   scene: [],
   drift: new Drift(),
@@ -41,9 +45,14 @@ const garden = {
     plant.leave(this.drift);
     keep();
   },
+  invent(recipe) {
+    learn(recipe);
+    this.invented.push(recipe);
+    keep();
+  },
 };
 
-const keep = () => asked || save(garden.plants);
+const keep = () => asked || save(garden.plants, garden.invented);
 function changed() {
   setScene();
   keep();
@@ -64,7 +73,7 @@ let detail = 1; // Share of full sharpness, lower on slow devices
 function firstPlants(width) {
   const count = clamp(asked || Math.round(4 + width / 95), 1, MOST_PLANTS);
   const random = makeRandom(2027);
-  const names = Object.keys(SPECIES);
+  const names = OWN;
   return Array.from({ length: count }, (_, i) => {
     const species = names[(i + Math.floor(i / names.length)) % names.length];
     return new Plant({
@@ -155,6 +164,9 @@ function helpThirsty() {
 }
 
 let tools;
+const passes = new Passes();
+const wildlife = new Wildlife();
+const discoveries = new Discoveries(garden);
 const sound = new Sound(document.querySelector("#sound-button"));
 
 new p5((p) => {
@@ -167,7 +179,9 @@ new p5((p) => {
     const surface = document.querySelector("#garden");
     openSkyPanel(gardenTime, weather);
     const saved = asked || address.has("new") ? null : load();
-    garden.plants = saved ? saved.map((plant) => new Plant(plant)) : firstPlants(p.width);
+    garden.invented = saved?.invented ?? [];
+    garden.invented.forEach(learn);
+    garden.plants = saved ? saved.plants.map((plant) => new Plant(plant)) : firstPlants(p.width);
     arrange(p);
     tools = new Tools(surface, canvas, garden);
     if (!garden.plants.length) say("Choose a seed and plant it");
@@ -209,10 +223,18 @@ new p5((p) => {
     relight(hour);
     weather.move(seconds, { night: light.night, sunshine: light.sun.shine });
     if (event === "rainbow" || event === "aurora") weather[event] = 1;
+    if (address.has("wild")) weather.wild = true;
     weatherOnPlants(seconds);
     sky.move(seconds, weather, calm.matches);
     air.move(seconds);
-    sound.move(seconds, { plants, width: p.width, weather, light, hour, pouring: tools.pouring, struck: sky.struck });
+
+    const touched = plants.filter((plant) => plant.touch > 0.12).map((plant) => ({ plant, strength: clamp(plant.touch) }));
+    const brushed = passes.next(touched, seconds);
+    const { rest } = tools;
+    if (tools.tool === "hand") discoveries.brushed(brushed, hour);
+    discoveries.move(seconds, tools.spray, light.sun.shine);
+    wildlife.move(seconds, { plants, meadow, air: weather.air, night: light.night, hand: tools.hand, rest, calm: calm.matches });
+    sound.move(seconds, { brushed, width: p.width, weather, light, hour, pouring: tools.pouring, struck: sky.struck, bees: wildlife.hum(rest, p.width) });
     describe();
 
     sky.draw(ctx, weather);
@@ -230,9 +252,12 @@ new p5((p) => {
       else air.drawBank(batch, density, bank, weather.air, sky.drift);
     }
     drift.draw(batch, density);
+    wildlife.draw(batch, density, studio, meadow.plantScale);
     air.drawRain(batch, density, weather.air, calm.matches);
     batch.end();
     ctx.drawImage(batch.canvas, 0, 0, p.width, p.height);
     sky.drawOver(ctx);
+    discoveries.draw(ctx, meadow.plantScale);
+    wildlife.drawGlow(ctx, meadow.plantScale);
   };
 }, document.querySelector("#garden"));

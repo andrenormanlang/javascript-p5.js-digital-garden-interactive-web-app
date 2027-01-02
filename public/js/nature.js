@@ -13,6 +13,7 @@ export const RECORDINGS = {
   dawn: { file: "dawn.mp3", loop: 38, level: 0.4 },
   crickets: { file: "crickets.mp3", loop: 24, level: 0.28 },
   water: { file: "water.mp3", loop: 9, level: 0.4 },
+  bees: { file: "bees.mp3", loop: 4, level: 0.3 },
   thunder1: { file: "thunder1.mp3", level: 0.55 },
   thunder2: { file: "thunder2.mp3", level: 0.5 },
   thunder3: { file: "thunder3.mp3", level: 0.55 },
@@ -32,7 +33,7 @@ export function closeLoop(samples, start, end, rate) {
 }
 
 // How loud every loop is, 0 to 1
-export function loudness({ air, night, sunshine, hour, pouring }) {
+export function loudness({ air, night, sunshine, hour, pouring, bees = 0 }) {
   const day = 1 - night;
   const dry = 1 - smooth(0.05, 0.4, air.rain);
   const still = 1 - smooth(1.3, 2.4, air.wind);
@@ -47,5 +48,6 @@ export function loudness({ air, night, sunshine, hour, pouring }) {
     dawn: birds * early,
     crickets: night * dry * still,
     water: pouring ? 1 : 0,
+    bees: clamp(bees),
   };
 }

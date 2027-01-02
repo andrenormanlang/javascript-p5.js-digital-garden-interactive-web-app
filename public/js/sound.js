@@ -2,7 +2,7 @@
 
 import { RECORDINGS, closeLoop, loudness } from "./nature.js";
 import { clamp } from "./random.js";
-import { Passes, VOICES, pitch } from "./voice.js";
+import { pitch, voiceOf } from "./voice.js";
 
 const QUIET = "sound-garden-quiet";
 const MOST_NOTES = 14; // At the same time
@@ -13,7 +13,6 @@ export class Sound {
   #notes = [];
   #loops = {};
   #once = {};
-  #passes = new Passes();
   #last = 0;
   #untilMix = 0;
   #untilOwl = 30;
@@ -99,7 +98,7 @@ export class Sound {
     this.#last = now;
     // A free voice, or else the one that has faded the most
     const free = this.#notes.reduce((best, note) => (note.until < best.until ? note : best));
-    const { colour, ring, rise, fall, loud } = VOICES[plant.species];
+    const { colour, ring, rise, fall, loud } = voiceOf(plant.species);
     free.synth.set({
       harmonicity: colour, modulationIndex: ring * (0.5 + 0.8 * strength),
       envelope: { attack: rise, decay: fall, sustain: 0, release: 0.4 },
@@ -118,10 +117,9 @@ export class Sound {
     player.start(Tone.now() + wait);
   }
 
-  // Called for every frame
-  move(seconds, { plants, width, weather, light, hour, pouring, struck }) {
-    const touched = plants.filter((plant) => plant.touch > 0.12).map((plant) => ({ plant, strength: clamp(plant.touch) }));
-    for (const { plant, strength } of this.#passes.next(touched, seconds)) this.note(plant, strength, (plant.x / width) * 2 - 1, hour);
+  // Called for every frame. brushed are the plants that sound now, and bees tells how near a bee is.
+  move(seconds, { brushed, width, weather, light, hour, pouring, struck, bees }) {
+    for (const { plant, strength } of brushed) this.note(plant, strength, (plant.x / width) * 2 - 1, hour);
     if (!this.#started || !this.on) return;
 
     // Light is faster than sound
@@ -131,8 +129,8 @@ export class Sound {
     }
     if ((this.#untilMix -= seconds) > 0) return;
     this.#untilMix = 0.2;
-    const levels = loudness({ air: weather.air, night: light.night, sunshine: light.sun.shine, hour, pouring });
-    for (const [name, { volume, level }] of Object.entries(this.#loops)) volume.gain.rampTo(levels[name] * level, name === "water" ? 0.12 : 0.8);
+    const levels = loudness({ air: weather.air, night: light.night, sunshine: light.sun.shine, hour, pouring, bees });
+    for (const [name, { volume, level }] of Object.entries(this.#loops)) volume.gain.rampTo(levels[name] * level, name === "water" ? 0.12 : name === "bees" ? 0.3 : 0.8);
     if ((this.#untilOwl -= 0.2) <= 0) {
       if (levels.crickets > 0.5) this.#playOnce("owl", 0.5 + Math.random() * 0.5);
       this.#untilOwl = 40 + Math.random() * 80;

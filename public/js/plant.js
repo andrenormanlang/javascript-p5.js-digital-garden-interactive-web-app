@@ -76,6 +76,26 @@ export class Plant {
     for (const stem of this.stems) stem.state.speed += strength * stem.flex;
   }
 
+  // Opens every flower at once, as part of a wave through the garden
+  burst() {
+    this.pop = 0;
+    this.pushed = 0.35;
+    for (const { heads } of this.stems) {
+      for (const head of heads) {
+        if (head.bloom.stage === "open") continue;
+        head.rhythm.offset += head.rhythm.period * 0.01 - ((this.age + head.rhythm.offset) % head.rhythm.period);
+        head.bloom = bloomAt(this.age, head.rhythm);
+      }
+    }
+  }
+
+  // Lets the wind take the ripe seeds. Returns the heads that they came from.
+  blow() {
+    const ripe = this.stems.flatMap(({ heads }) => heads).filter((head) => head.seeds && head.bloom.stage === "bare" && head.place && head.petal.image);
+    for (const { rhythm } of ripe) rhythm.offset += rhythm.period * 0.8201 - ((this.age + rhythm.offset) % rhythm.period);
+    return ripe;
+  }
+
   // Cut by the visitor; the garden takes it away when it is gone
   leave(drift) {
     this.leaving = true;
@@ -123,6 +143,7 @@ export class Plant {
     if (this.leaving) this.gone = Math.min(1, this.gone + seconds / LEAVE_SECONDS);
     this.shown += seconds;
     this.age += seconds;
+    if (this.pop < 1) this.pop += seconds / 1.3;
     this.moisture = dry(this.moisture, seconds, this.thirst);
     // Standing up again takes a few seconds
     this.droop += (drooping(this.moisture) - this.droop) * Math.min(1, seconds * 0.9);
@@ -253,7 +274,7 @@ export class Plant {
     if (!painting) return;
     const hanging = shown.hanging ? -Math.sign(stem.hook) * Math.PI : head.nod;
     const facing = angle * 0.85 + hanging + stem.hangs * droop * 0.45 + stem.state.speed * 0.05;
-    image(ctx, origin, painting, x, y, facing, head.scale * fullness(head) * smooth(0.35, 1, growth));
+    image(ctx, origin, painting, x, y, facing, head.scale * fullness(head) * smooth(0.35, 1, growth) * (this.pop < 1 ? 1 + 0.35 * Math.sin(Math.PI * this.pop) : 1));
   }
 }
 

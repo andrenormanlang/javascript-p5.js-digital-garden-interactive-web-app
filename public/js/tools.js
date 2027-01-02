@@ -24,17 +24,21 @@ export class Tools {
   seed = "poppy";
   hand = null; // Where the pointer is and how fast it moves
   #garden;
-  #tray = new Tray("poppy");
+  #tray;
   #cut = new CutPlants();
   #helped = new Set();
   #pour = null;
   #named = null;
   #namedFor = 0; // Seconds that the name still shows
+  #namedAt = 0;
   #place = null; // Where the keyboard would plant
   #byKeys = false;
+  #still = null; // Where the pointer rests, and since when
+  #sprayed = null; // Where the keyboard has just watered
 
   constructor(surface, canvas, garden) {
     this.#garden = garden;
+    this.#tray = new Tray(this.seed, garden.invented, (recipe) => garden.invent(recipe));
     this.surface = surface;
     this.label = $("#name");
     this.mark = $("#mark");
@@ -93,7 +97,7 @@ export class Tools {
     let down = null;
     const at = ({ offsetX: x, offsetY: y }) => ({ x, y });
     const release = () => {
-      this.hand = null;
+      this.hand = this.#still = null;
       this.#stopPouring();
       this.#hideMark();
       this.can.hidden = true;
@@ -101,6 +105,7 @@ export class Tools {
     canvas.addEventListener("pointerdown", (event) => {
       this.#byKeys = false;
       down = at(event);
+      this.#still = { ...down, since: performance.now() };
       if (this.tool !== "can" || event.button) return;
       canvas.setPointerCapture(event.pointerId);
       this.#pour = { ...this.#spout(event), for: 0, ending: false };
@@ -110,6 +115,7 @@ export class Tools {
       this.#byKeys = false;
       const now = performance.now();
       const { x, y } = at(event);
+      if (!this.#still || Math.hypot(x - this.#still.x, y - this.#still.y) > 9) this.#still = { x, y, since: now };
       if (this.tool === "hand") {
         const seconds = this.hand ? Math.max(0.008, (now - this.hand.at) / 1000) : 1;
         const speed = this.hand && seconds < 0.2 ? (x - this.hand.x) / seconds : 0;
@@ -145,6 +151,19 @@ export class Tools {
 
   get pouring() {
     return Boolean(this.#pour);
+  }
+
+  // Where water falls at this moment, or null
+  get spray() {
+    return this.#pour ?? this.#sprayed;
+  }
+
+  // Where the visitor points without moving, and for how many seconds. The keyboard points at a plant.
+  get rest() {
+    const keysHere = this.#byKeys && document.activeElement === this.surface;
+    const plant = keysHere ? this.#named : null;
+    if (plant) return { x: plant.x, y: plant.top() + 30, for: (performance.now() - this.#namedAt) / 1000 };
+    return this.#still && !keysHere ? { x: this.#still.x, y: this.#still.y, for: (performance.now() - this.#still.since) / 1000 } : null;
   }
 
   #nearest(x, y) {
@@ -229,6 +248,7 @@ export class Tools {
     } else if (this.tool === "can") {
       plant.water();
       this.#garden.drift.drops(plant.x, plant.y - 50 * plant.scale, plant.y, plant.scale);
+      this.#sprayed = { x: plant.x, y: plant.y - 110 * plant.scale, left: 2 };
       this.#learned("can");
       tell(`${nameOf(plant)} watered`);
     } else {
@@ -293,6 +313,7 @@ export class Tools {
 
   #point(plant, aloud = false) {
     if (plant && aloud) tell(this.#describe(plant));
+    if (plant && plant !== this.#named) this.#namedAt = performance.now();
     if (plant) [this.#named, this.#namedFor] = [plant, 1.6];
     else if (this.#byKeys) this.#named = null;
     else this.#namedFor = Math.min(this.#namedFor, 0.25);
@@ -324,6 +345,7 @@ export class Tools {
   move(seconds, studio) {
     if (this.hand && performance.now() - this.hand.at > 90) this.hand.speed = 0;
     this.#tray.paint(studio);
+    if (this.#sprayed && (this.#sprayed.left -= seconds) <= 0) this.#sprayed = null;
     this.#moveWater(seconds);
 
     const keysHere = this.#byKeys && document.activeElement === this.surface;

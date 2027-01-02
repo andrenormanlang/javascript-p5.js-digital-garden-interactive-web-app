@@ -14,6 +14,7 @@ They were shortened, filtered and turned into loops for this garden. Thank you, 
 | `dawn.mp3` | [Birds waking up #4](https://bigsoundbank.com/s1906.html) | Joseph Sardin |
 | `crickets.mp3` | [Countryside at night #4](https://bigsoundbank.com/s1880.html) | Joseph Sardin |
 | `water.mp3` | [Small Cascade](https://bigsoundbank.com/s0507.html) | Joseph Sardin |
+| `bees.mp3` | [Bumblebee #1](https://bigsoundbank.com/s1000.html) | Joseph Sardin |
 | `thunder1.mp3` | [Thunder #1](https://bigsoundbank.com/s2718.html) | Joseph Sardin |
 | `thunder2.mp3` | [Thunder #8](https://bigsoundbank.com/s3181.html) | Joseph Sardin & Axeline T. |
 | `thunder3.mp3` | [Thunder #4](https://bigsoundbank.com/s3115.html) | Joseph Sardin & Axeline T. |

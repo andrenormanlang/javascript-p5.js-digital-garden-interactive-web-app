@@ -2,6 +2,8 @@
 // They are kept side by side on a few large sheets: the graphics chip is much faster
 // with a few large images than with hundreds of small ones.
 
+import { SPECIES } from "../species/index.js";
+
 const SHEET = 2048;
 const GAP = 2; // Keeps neighbours from showing at the edges
 
@@ -54,7 +56,7 @@ export function makeStudio(scale) {
     const id = `${species}/${painting}/${variant}`;
     if (!paintings.has(id)) {
       paintings.set(id, null);
-      workers[orders++ % size].postMessage({ id, species, painting, variant, scale });
+      workers[orders++ % size].postMessage({ id, species, painting, variant, scale, recipe: SPECIES[species]?.recipe });
     }
     return paintings.get(id);
   };

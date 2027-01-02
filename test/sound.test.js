@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { lightAt } from "../public/js/light.js";
 import { RECORDINGS, closeLoop, loudness } from "../public/js/nature.js";
 import { Plant } from "../public/js/plant.js";
-import { SPECIES } from "../public/js/species/index.js";
+import { OWN } from "../public/js/species/index.js";
 import { Passes, VOICES, pitch } from "../public/js/voice.js";
 import { WEATHERS } from "../public/js/weather.js";
 
 const noteOf = (hertz) => Math.round(69 + 12 * Math.log2(hertz / 440));
-const plants = Object.keys(SPECIES).flatMap((species) => Array.from({ length: 20 }, (_, seed) => new Plant({ species, across: 0.5, depth: 0.5, seed: seed * 7 })));
+const plants = OWN.flatMap((species) => Array.from({ length: 20 }, (_, seed) => new Plant({ species, across: 0.5, depth: 0.5, seed: seed * 7 })));
 const mixAt = (hour, kind, pouring = false) => {
   const { air } = WEATHERS[kind];
   const light = lightAt(hour, air);
@@ -15,7 +15,7 @@ const mixAt = (hour, kind, pouring = false) => {
 };
 
 test("every species has a voice", () => {
-  expect(Object.keys(VOICES).sort()).toEqual(Object.keys(SPECIES).sort());
+  expect(Object.keys(VOICES).sort()).toEqual([...OWN].sort());
 });
 
 test("at every hour all plants share one scale of five notes, in a pleasant range", () => {

@@ -56,7 +56,7 @@ test("cut plants come back, the last one first", () => {
 test("a plant that is being cut is not saved, and an emptied garden stays empty", () => {
   const plant = new Plant({ species: "rose", across: 0.5, depth: 0.5, seed: 4 });
   plant.leave({ petals() {} });
-  expect(unpack(pack([plant], 0), 0)).toEqual([]);
+  expect(unpack(pack([plant], 0), 0).plants).toEqual([]);
   plant.comeBack();
-  expect(unpack(pack([plant], 0), 0)).toHaveLength(1);
+  expect(unpack(pack([plant], 0), 0).plants).toHaveLength(1);
 });

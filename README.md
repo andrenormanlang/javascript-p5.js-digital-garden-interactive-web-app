@@ -4,7 +4,6 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 > The garden is being renewed on this branch. See the [plan](docs/garden-renewal-plan.md),
 > the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
-> AI species and small animals come in the next step.
 
 ## Features
 
@@ -18,6 +17,9 @@ An interactive digital garden that combines visual art, procedural animation, an
 - The light follows your own clock, from dawn to a night with moon and stars, or the hour you choose
 - Sun, wind, rain, storm and fog change by themselves or as you choose; rain waters the plants
 - A rainbow when the sun returns after rain, and an aurora on some clear nights
+- Bees and butterflies visit the open flowers by day, and fireflies come out at night
+- The AI invents new species that join your seeds; without the AI, two of the garden's own species can be crossed
+- A few small surprises that are not listed here
 - Your garden is saved in your own browser
 - Plants and grass move in the wind and bend when you brush them, with a mouse or a finger
 
@@ -51,13 +53,16 @@ An interactive digital garden that combines visual art, procedural animation, an
 │   ├── js/tray.js        # The Seed Tray
 │   ├── js/ground.js      # Where plants can stand, and how many
 │   ├── js/words.js       # Messages in the sky and for screen readers
+│   ├── js/inventor.js    # Asks the AI for a new species
+│   ├── js/wildlife.js    # Bees, butterflies and fireflies
+│   ├── js/discoveries.js # The small surprises
 │   ├── js/life.js        # Drying, drooping and flowering
 │   ├── js/save.js        # Remembers the garden in the browser
 │   ├── js/drift.js       # Falling petals, seeds and drops
 │   ├── js/batch.js       # Draws all pictures of a frame in one go
 │   ├── js/pace.js        # Less sharpness on slow devices
 │   ├── js/paint/         # Paints petals, leaves, soil and roots, once each
-│   ├── js/species/       # The shape of every species
+│   ├── js/species/       # The shape of every species, invented ones and crosses
 │   └── styles/
 ├── src/server/           # Express app and the requests to the AI
 └── test/                 # bun test
@@ -88,7 +93,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 Add `?plants=60` to the address to test a full garden, `?new` to start again, or `?plain` to draw without WebGL.
-`?hour=21.5`, `?weather=rain` (sun, wind, rain, storm, fog) and `?event=rainbow` (or `aurora`) choose the sky. Run the tests with `bun test`.
+`?hour=21.5`, `?weather=rain` (sun, wind, rain, storm, fog) and `?event=rainbow` (or `aurora`) choose the sky, and `?wild` makes that event psychedelic. Run the tests with `bun test`.
 
 ## Deployment
 
@@ -97,7 +102,7 @@ The project runs on Vercel. It needs one environment variable, `GEMINI_API_KEY`.
 
 ## API Endpoints
 
-- **POST /api/generate-plant**: new plants; `{ "quantity": 1 }` to `5`
+- **POST /api/generate-plant**: the recipe of one new species, as `{ "plant": { … } }`. The garden checks it in `public/js/species/recipe.js`.
 
 Each visitor can ask for 8 AI creations per minute, and all visitors together for 30.
 The count is kept in memory, so it is per running server.

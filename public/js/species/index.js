@@ -3,6 +3,7 @@ import { dandelion } from "./dandelion.js";
 import { fern } from "./fern.js";
 import { foxglove } from "./foxglove.js";
 import { grass } from "./grass.js";
+import { makeSpecies } from "./invented.js";
 import { lavender } from "./lavender.js";
 import { lily } from "./lily.js";
 import { marigold } from "./marigold.js";
@@ -19,3 +20,11 @@ import { tulip } from "./tulip.js";
 //   thirst        how fast it dries (usually 1)
 // The order is the order in which a new garden is planted.
 export const SPECIES = { sunflower, poppy, lavender, rose, daisy, foxglove, tulip, fern, lily, marigold, grass, dandelion };
+
+// The garden's own species, without the invented ones that join later
+export const OWN = Object.keys(SPECIES);
+
+// Adds the species of a recipe (see recipe.js)
+export function learn(recipe) {
+  SPECIES[recipe.id] ??= makeSpecies(recipe);
+}
