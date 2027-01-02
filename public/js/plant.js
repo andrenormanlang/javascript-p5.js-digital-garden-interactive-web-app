@@ -16,6 +16,7 @@ export class Plant {
     const kind = SPECIES[species];
     Object.assign(this, { species, across, depth, seed, age, moisture: moisture ?? random.between(0.7, 1), shown: 0, soft: kind.soft ?? 1, thirst: kind.thirst ?? 1 });
     this.droop = drooping(this.moisture);
+    this.touch = 0;
     const shape = kind.grow(makeRandom(seed));
     this.base = shape.base;
     this.front = shape.front;
@@ -28,6 +29,7 @@ export class Plant {
       state: { bend: 0, speed: 0 },
       phase: random.next() * 20,
     }));
+    this.tall = Math.max(...shape.stems.map((stem) => stem.length));
     this.flower();
   }
 
@@ -70,6 +72,7 @@ export class Plant {
 
   // A push, as if a hand went by
   nudge(strength) {
+    this.pushed = 0.5;
     for (const stem of this.stems) stem.state.speed += strength * stem.flex;
   }
 
@@ -130,6 +133,8 @@ export class Plant {
       if (head.seeds) drift.seeds(head.petal.image, x, y, this.scale);
       else drift.petals(head.petal.image, x, y, this.y, this.scale);
     }
+    this.touch = this.pushed ?? 0; // How strongly the hand touches it in this frame, 0 and up
+    this.pushed = 0;
     for (const stem of this.stems) {
       let force = wind(this.x + stem.x * 4, stem.phase);
       if (brush && stem.points) {
@@ -142,6 +147,7 @@ export class Plant {
           near = Math.max(near, (1 - clamp(d / 55)) * (0.25 + (0.75 * i) / stem.points.length));
         });
         force += clamp(brush.speed / 260, -3.4, 3.4) * near * 30;
+        this.touch = Math.max(this.touch, near * clamp(Math.abs(brush.speed) / 900, 0, 1.4));
       }
       swing(stem.state, force, stem.flex, seconds);
     }

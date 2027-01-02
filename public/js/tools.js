@@ -135,8 +135,16 @@ export class Tools {
       if (down && Math.hypot(x - down.x, y - down.y) > 14) return;
       if (this.tool === "seeds") this.plant(this.#garden.meadow.find(x, y));
       else if (this.tool === "shears") this.cut(this.#nearest(x, y));
-      else this.#point(this.#nearest(x, y));
+      else {
+        const plant = this.#nearest(x, y);
+        this.#point(plant);
+        if (this.tool === "hand") plant?.nudge(2);
+      }
     });
+  }
+
+  get pouring() {
+    return Boolean(this.#pour);
   }
 
   #nearest(x, y) {
@@ -243,6 +251,7 @@ export class Tools {
     if (refused) return say(REFUSED[refused], 4);
     const plant = new Plant({ species: this.seed, ...place, seed: Math.floor(Math.random() * 1e6), moisture: 1 });
     this.#garden.add(plant);
+    plant.pushed = 0.35; // It says hello with its Voice
     this.#learned("seeds");
     tell(`${nameOf(plant)} planted`);
   }

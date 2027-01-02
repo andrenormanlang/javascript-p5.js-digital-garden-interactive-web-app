@@ -4,7 +4,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 > The garden is being renewed on this branch. See the [plan](docs/garden-renewal-plan.md),
 > the [glossary](GLOSSARY.md) and the [decision records](docs/adr).
-> Sound and AI species come back in the next steps.
+> Recordings of rain, wind, thunder and birds, and AI species, come in the next steps.
 
 ## Features
 
@@ -13,6 +13,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 - Flowers open, drop their petals and bloom again; dandelions send their seeds into the wind
 - Four tools: the hand brushes, seeds plant any of the twelve species, the watering can revives dry, drooping plants, and the shears remove a plant (with undo)
 - Everything works with a mouse, a finger or the keyboard
+- Every species has its own voice: brushing a plant plays a soft note, lower for tall plants, in one calm scale that changes with the time of day
 - The light follows your own clock, from dawn to a night with moon and stars, or the hour you choose
 - Sun, wind, rain, storm and fog change by themselves or as you choose; rain waters the plants
 - A rainbow when the sun returns after rain, and an aurora on some clear nights
@@ -42,6 +43,9 @@ An interactive digital garden that combines visual art, procedural animation, an
 │   ├── js/sky-panel.js   # The panel for time and weather
 │   ├── js/plant.js       # One plant: place, movement and drawing
 │   ├── js/stem.js        # How a stem bends
+│   ├── js/sound.js       # Plays the voices and the nature sounds
+│   ├── js/voice.js       # How each species sounds, and the scale
+│   ├── js/nature.js      # Which recordings play, and how loud
 │   ├── js/tools.js       # Hand, seeds, watering can and shears
 │   ├── js/tray.js        # The Seed Tray
 │   ├── js/ground.js      # Where plants can stand, and how many

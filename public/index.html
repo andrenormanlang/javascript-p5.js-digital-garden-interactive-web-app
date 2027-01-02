@@ -40,7 +40,10 @@
       </fieldset>
     </section>
 
-    <button id="sky-button" popovertarget="sky" aria-label="Time and weather">
+    <button id="sound-button" class="round" aria-label="Sound" aria-pressed="true">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2L12 19V5L7.2 9.5Z" /><path class="waves" d="M15 9a4.2 4.2 0 0 1 0 6M17.5 6.5a7.8 7.8 0 0 1 0 11" /><path class="silent" d="m15.5 9.5 5 5M20.5 9.5l-5 5" /></svg>
+    </button>
+    <button id="sky-button" class="round" popovertarget="sky" aria-label="Time and weather">
       <svg class="icon by-day" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" /><path d="M9 2v1.4M3.9 4l1 1M2.5 9h1.4M14.1 4l-1 1M8 20h9.3a3.6 3.6 0 0 0 .5-7.1 5.2 5.2 0 0 0-10-.6A3.9 3.9 0 0 0 8 20Z" /></svg>
       <svg class="icon by-night" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7ZM17 3.5v3.4M15.3 5.2h3.4" /></svg>
     </button>
@@ -64,6 +67,7 @@
     </section>
 
     <script src="/assets/libs/p5.min.js"></script>
+    <script src="/assets/libs/tone.min.js"></script>
     <script type="module" src="/js/main.js"></script>
   </body>
 </html>

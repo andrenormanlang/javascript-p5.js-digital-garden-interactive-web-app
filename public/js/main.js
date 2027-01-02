@@ -12,6 +12,7 @@ import { clamp, makeRandom, mix, noise } from "./random.js";
 import { MOST_PLANTS, load, save } from "./save.js";
 import { Sky } from "./sky.js";
 import { openSkyPanel } from "./sky-panel.js";
+import { Sound } from "./sound.js";
 import { SPECIES } from "./species/index.js";
 import { Tools } from "./tools.js";
 import { WEATHERS, Weather } from "./weather.js";
@@ -154,6 +155,7 @@ function helpThirsty() {
 }
 
 let tools;
+const sound = new Sound(document.querySelector("#sound-button"));
 
 new p5((p) => {
   let studio;
@@ -203,12 +205,14 @@ new p5((p) => {
     drift.move(seconds, wind);
     helpThirsty();
 
-    relight(gardenTime.move(seconds));
+    const hour = gardenTime.move(seconds);
+    relight(hour);
     weather.move(seconds, { night: light.night, sunshine: light.sun.shine });
     if (event === "rainbow" || event === "aurora") weather[event] = 1;
     weatherOnPlants(seconds);
     sky.move(seconds, weather, calm.matches);
     air.move(seconds);
+    sound.move(seconds, { plants, width: p.width, weather, light, hour, pouring: tools.pouring, struck: sky.struck });
     describe();
 
     sky.draw(ctx, weather);

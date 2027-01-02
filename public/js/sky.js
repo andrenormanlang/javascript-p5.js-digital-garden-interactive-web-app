@@ -79,12 +79,14 @@ export class Sky {
   move(seconds, { air }, calm) {
     this.time += seconds;
     this.drift += seconds * (0.0012 + 0.0022 * air.wind) * (calm ? 0.4 : 1);
+    this.struck = false;
     this.flash = Math.max(0, this.flash - seconds * 1.5);
     if (air.storm < 0.6) this.untilFlash = 3;
     // Lightning is rare and fades softly, because quick flashes can harm people.
     // Visitors who asked for less movement only see the dark storm.
-    else if (!calm && (this.untilFlash -= seconds) <= 0) {
-      this.flash = 1;
+    else if ((this.untilFlash -= seconds) <= 0) {
+      this.struck = true; // Thunder can be heard in any case
+      this.flash = calm ? 0 : 1;
       this.bolt = Math.random() < 0.7 ? makeBolt(this.width, this.horizon) : null;
       this.untilFlash = 7 + Math.random() * 9;
     }

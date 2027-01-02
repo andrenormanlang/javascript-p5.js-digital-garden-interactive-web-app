@@ -68,7 +68,7 @@ input {
   stroke-linejoin: round;
 }
 
-#sky-button {
+.round {
   position: fixed;
   top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
@@ -84,8 +84,17 @@ input {
   cursor: pointer;
 }
 
-#sky-button:hover {
+.round:hover {
   background: var(--paper);
+}
+
+#sound-button {
+  right: calc(max(16px, env(safe-area-inset-right)) + 58px);
+}
+
+#sound-button[aria-pressed="true"] .silent,
+#sound-button[aria-pressed="false"] .waves {
+  display: none;
 }
 
 #sky-button[data-night="true"] .by-day,
