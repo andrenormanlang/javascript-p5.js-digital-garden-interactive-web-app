@@ -25,8 +25,12 @@ A **Species** mixed from two of the garden's own, offered when the AI cannot ans
 _Avoid_: Fallback plant, hybrid
 
 **Drooping**:
-The state of a **Plant** that is too dry. It recovers with water or rain, and never dies of it.
+The state of a **Plant** that is too dry. It recovers with water or rain, and never dies of it. A plant left alone while the visitor is away becomes thirsty but does not droop completely.
 _Avoid_: Dying, decaying, health
+
+**Bloom**:
+One round of a single flower: bud, open flower, falling petals, bare head, and then a new bud.
+_Avoid_: Life cycle, flowering phase
 
 **Wildlife**:
 The small animals that visit the garden on their own: bees, butterflies, fireflies and birds.

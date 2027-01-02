@@ -121,6 +121,9 @@ export function lavenderStem(variant) {
 
 export const lavender = {
   name: "Lavender",
+  depth: [0.35, 1],
+  soft: 0.6,
+  thirst: 0.6, // It is used to dry ground
   paintings: {
     spike: { count: 6, draw: lavenderSpike },
     stem: { count: 3, draw: lavenderStem },

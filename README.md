@@ -8,8 +8,11 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 ## Features
 
-- Roses, poppies and lavender, drawn by code as a living botanical illustration
+- Twelve species, from sunflowers to fern and tall grass, drawn by code as a living botanical illustration
 - Every plant is different and grows out of real soil, with its own roots
+- Flowers open, drop their petals and bloom again; dandelions send their seeds into the wind
+- Dry plants droop and recover when you tap them to water them
+- Your garden is saved in your own browser
 - Plants and grass move in the wind and bend when you brush them, with a mouse or a finger
 
 ## Technologies Used
@@ -30,6 +33,11 @@ An interactive digital garden that combines visual art, procedural animation, an
 │   ├── js/meadow.js      # Sky, hills, ground and grass
 │   ├── js/plant.js       # One plant: place, movement and drawing
 │   ├── js/stem.js        # How a stem bends
+│   ├── js/life.js        # Drying, drooping and flowering
+│   ├── js/save.js        # Remembers the garden in the browser
+│   ├── js/drift.js       # Falling petals, seeds and drops
+│   ├── js/batch.js       # Draws all pictures of a frame in one go
+│   ├── js/pace.js        # Less sharpness on slow devices
 │   ├── js/paint/         # Paints petals, leaves, soil and roots, once each
 │   ├── js/species/       # The shape of every species
 │   └── styles/
@@ -61,7 +69,7 @@ An interactive digital garden that combines visual art, procedural animation, an
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-Add `?plants=60` to the address to test a full garden. Run the tests with `bun test`.
+Add `?plants=60` to the address to test a full garden, `?new` to start again, or `?plain` to draw without WebGL. Run the tests with `bun test`.
 
 ## Deployment
 

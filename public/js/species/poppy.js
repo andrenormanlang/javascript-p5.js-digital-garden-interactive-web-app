@@ -1,5 +1,6 @@
 import { OUTLINES, body, leafColor, petalColor, plain, sheet, straightStem, tube } from "../paint/shapes.js";
 import { makeRandom, mix } from "../random.js";
+import { loosePetal } from "./parts.js";
 import { GROUND_TILT, crown, pebbles, roots, soil } from "./base.js";
 
 const COLORS = [
@@ -179,9 +180,11 @@ export const poppyFront = (variant) => ({ surfaces: rosette(variant, true), ...B
 
 export const poppy = {
   name: "Poppy",
+  depth: [0.2, 1],
   paintings: {
     flower: { count: 6, draw: poppyFlower },
     bud: { count: 3, draw: poppyBud },
+    petal: { count: 3, draw: (variant) => loosePetal(petalColor({ ...COLORS[variant], lines: 0.14 }), 26, 27) },
     pod: { count: 1, draw: poppyPod },
     leaf: { count: 3, draw: poppyStemLeaf },
     stem: { count: 2, draw: poppyStem },
@@ -196,14 +199,16 @@ export const poppy = {
       base: { painting: "base", variant },
       front: { painting: "front", variant },
       stems: Array.from({ length: count }, (_, i) => {
-        const kind = i < count - 2 ? "flower" : i === count - 2 ? "bud" : random.pick(["pod", "flower"]);
         const angle = mix(-0.34, 0.34, (i * 0.618 + 0.2) % 1) + random.between(-0.05, 0.05);
         const hook = random.pick([-2.9, 2.9]);
         return {
-          x: angle * 9, y: -12, angle, length: random.between(130, 215) * (kind === "bud" ? 0.8 : 1), curve: -angle * 0.5 + random.between(-0.3, 0.3),
-          hook: kind === "bud" ? hook : 0,
-          look: { painting: "stem", variant: i % 2 }, width: 1, steps: kind === "bud" ? 14 : 6, flex: 1.5,
-          head: { painting: kind, variant: kind === "pod" ? 0 : color + (kind === "flower" && random.next() < 0.5 ? 3 : 0), scale: random.between(0.82, 1.04), nod: kind === "bud" ? -Math.sign(hook) * Math.PI : random.between(-0.25, 0.25) },
+          x: angle * 9, y: -12, angle, length: random.between(130, 215), curve: -angle * 0.5 + random.between(-0.3, 0.3),
+          hook, // Only while the flower is a bud
+          look: { painting: "stem", variant: i % 2 }, width: 1, steps: 6, flex: 1.5,
+          head: {
+            painting: "flower", variant: color + (random.next() < 0.5 ? 3 : 0), scale: random.between(0.82, 1.04), nod: random.between(-0.25, 0.25),
+            bud: { painting: "bud", variant: color, hanging: true }, bare: { painting: "pod", variant: 0 }, petal: { painting: "petal", variant: color },
+          },
           leaves: Array.from({ length: 2 }, (_, k) => ({
             painting: "leaf", variant: Math.floor(random.next() * 3), at: 0.14 + k * 0.17, angle: (k % 2 ? 1 : -1) * random.between(0.6, 0.95),
             scale: random.between(0.55, 0.8), behind: k === 0,

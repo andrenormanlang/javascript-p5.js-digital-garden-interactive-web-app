@@ -276,13 +276,25 @@ export function paintPixels({ surfaces, left, right, top, bottom, scale, tilt = 
   return { width, height, data };
 }
 
-// Paints an image that knows where its point 0,0 is, so it can be placed on a plant
-export function paint(options) {
-  const { width, height, data } = paintPixels(options);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
-  const { left, top, scale } = options;
-  return { canvas, left, top, width: width / scale, height: height / scale };
+// Cuts off the empty margins, because the graphics chip also spends time on empty pixels
+export function crop({ width, height, data }) {
+  let [x0, x1, y0, y1] = [width, -1, height, -1];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] < 3) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      y1 = y;
+    }
+  }
+  if (x1 < 0) return { x: 0, y: 0, width, height, data };
+  const wide = x1 - x0 + 1;
+  const high = y1 - y0 + 1;
+  const kept = new Uint8ClampedArray(wide * high * 4);
+  for (let y = 0; y < high; y++) {
+    const from = ((y0 + y) * width + x0) * 4;
+    kept.set(data.subarray(from, from + wide * 4), y * wide * 4);
+  }
+  return { x: x0, y: y0, width: wide, height: high, data: kept };
 }

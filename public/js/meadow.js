@@ -226,11 +226,11 @@ export class Meadow {
     });
   }
 
-  drawTuft(ctx, tuft, wind) {
+  drawTuft(ctx, tuft, wind, density) {
     const lean = wind(tuft.x, tuft.phase) * 0.06;
-    const size = tuft.scale * this.density;
+    const size = tuft.scale * density;
     const [w, h] = this.cell;
-    ctx.setTransform(size * tuft.flip, 0, -lean * size, size, tuft.x * this.density, tuft.y * this.density);
+    ctx.setTransform(size * tuft.flip, 0, -lean * size, size, tuft.x * density, tuft.y * density);
     ctx.drawImage(this.blades, tuft.image * w, 0, w, h, -37, -58, 74, 60);
   }
 

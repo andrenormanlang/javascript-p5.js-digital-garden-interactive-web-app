@@ -42,15 +42,17 @@ test("plants only ask for paintings that exist", () => {
   for (const { grow, paintings } of Object.values(SPECIES)) {
     for (let seed = 0; seed < 150; seed++) {
       const { base, front, stems } = grow(makeRandom(seed));
-      for (const part of [base, front, ...stems.flatMap((s) => [s.look, s.head, ...s.leaves])].filter(Boolean)) {
+      const heads = stems.flatMap((s) => [s.head, ...(s.side ?? [])]).filter(Boolean);
+      const parts = [base, front, ...stems.flatMap((s) => [s.look, ...s.leaves]), ...heads.flatMap((h) => [h, h.bud, h.bare, h.petal, h.stalk])];
+      for (const part of parts.filter(Boolean)) {
         expect(part.variant).toBeLessThan(paintings[part.painting].count);
       }
     }
   }
 });
 
-test("every painting shows something and is not cut off at its edges", () => {
-  for (const [name, { paintings }] of Object.entries(SPECIES)) {
+for (const [name, { paintings }] of Object.entries(SPECIES)) {
+  test(`every painting of ${name} shows something and is not cut off at its edges`, () => {
     for (const [painting, { count, draw }] of Object.entries(paintings)) {
       for (let variant = 0; variant < count; variant++) {
         const { width, height, data } = paintPixels({ ...draw(variant), scale: 1 });
@@ -58,13 +60,14 @@ test("every painting shows something and is not cut off at its edges", () => {
         let cut = 0;
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
-            if (data[(y * width + x) * 4 + 3] < 128) continue;
-            seen++;
+            const alpha = data[(y * width + x) * 4 + 3];
+            if (alpha > 30) seen++; // The hairs of a dandelion are very fine
+            if (alpha < 128) continue;
             if (x === 0 || y === 0 || x === width - 1 || y === height - 1) cut++;
           }
         }
-        expect({ name, painting, variant, seen: seen > 20, cut }).toEqual({ name, painting, variant, seen: true, cut: 0 });
+        expect({ painting, variant, seen: seen > 20, cut }).toEqual({ painting, variant, seen: true, cut: 0 });
       }
     }
-  }
-}, 30000);
+  }, 30000);
+}

@@ -1,4 +1,36 @@
-// Orders paintings and remembers them, so that each one is painted only once
+// Orders paintings and remembers them, so that each one is painted only once.
+// They are kept side by side on a few large sheets: the graphics chip is much faster
+// with a few large images than with hundreds of small ones.
+
+const SHEET = 2048;
+const GAP = 2; // Keeps neighbours from showing at the edges
+
+function makeSheets() {
+  let ctx = null;
+  let x = 0;
+  let y = 0;
+  let row = 0;
+  return function place(picture) {
+    const { width, height } = picture;
+    if (x + width > SHEET) {
+      x = 0;
+      y += row + GAP;
+      row = 0;
+    }
+    if (!ctx || y + height > SHEET) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = SHEET;
+      ctx = canvas.getContext("2d");
+      x = y = row = 0;
+    }
+    ctx.putImageData(picture, x, y);
+    ctx.canvas.added?.push({ picture, x, y }); // For the batch, once it knows this sheet
+    const spot = { canvas: ctx.canvas, x, y, w: width, h: height };
+    x += width + GAP;
+    row = Math.max(row, height);
+    return spot;
+  };
+}
 
 export function makeStudio(scale) {
   const size = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
@@ -9,14 +41,12 @@ export function makeStudio(scale) {
     return worker;
   });
   const paintings = new Map();
+  const place = makeSheets();
   let orders = 0;
 
   function finish({ data: { id, width, height, pixels, left, top } }) {
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
-    paintings.set(id, { canvas, left, top, width: width / scale, height: height / scale });
+    const on = place(new ImageData(new Uint8ClampedArray(pixels), width, height));
+    paintings.set(id, { on, left, top, width: width / scale, height: height / scale });
   }
 
   // Returns the painting, or null while it is still being made

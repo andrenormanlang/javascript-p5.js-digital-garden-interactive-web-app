@@ -58,7 +58,7 @@ A living botanical illustration that is calm and fun to touch. No score, no losi
 
 ## Technical choices
 
-- p5.js 2.4.0 on a 2D canvas, with petals painted once and shader filters for light and weather. The reasons are in [ADR 0001](adr/0001-2d-canvas-with-painted-petals.md).
+- p5.js 2.4.0 on a 2D canvas, with petals painted once, placed in one batch by the graphics chip, and shader filters for light and weather. The reasons are in [ADR 0001](adr/0001-2d-canvas-with-painted-petals.md).
 - Tone.js stays for sound. ml5 (never used) goes.
 - p5.js and Tone.js are served from this project at fixed versions, replacing the old unused copies in `public/assets/libs`.
 - The drawing code is rewritten as small files by subject: species, plants, sky, weather, sound, tools, wildlife, saving. No build step.
@@ -80,8 +80,8 @@ A living botanical illustration that is calm and fun to touch. No score, no losi
 
 All on one branch with a Vercel preview. The live site stays as it is until the end.
 
-1. New base and 3 finished species: rose, poppy, lavender, each with its Base. **Stop: André judges the look.**
-2. The other 9 species, drooping, saving.
+1. New base and 3 finished species: rose, poppy, lavender, each with its Base. Done; André approved the look.
+2. The other 9 species, drooping, saving. Until step 4 brings the watering can, a tap waters a plant.
 3. Light, Garden Time, weather, rainbow, aurora.
 4. Tools and controls.
 5. Voices and recordings.
@@ -90,7 +90,7 @@ All on one branch with a Vercel preview. The live site stays as it is until the 
 
 ## How we know it is good
 
-- 60 frames per second with 60 plants on André's computer.
+- 60 frames per second with 60 plants on André's computer, measured over at least 20 seconds.
 - At least 30 frames per second on André's phone. Not measured yet, so the number of plants on phones is set after this test.
 - Every action works by touch, mouse and keyboard.
 - With the AI switched off, everything works except inventing species.

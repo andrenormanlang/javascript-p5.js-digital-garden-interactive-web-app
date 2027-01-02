@@ -11,7 +11,19 @@ Measured on 2 January 2027 with p5.js 2.4.0, 60 flowers of 24 petals, 1400 x 800
 | 2D, petals redrawn each frame | 21 |
 | WebGL, petals redrawn each frame | 1 |
 
-The finished garden confirmed it on the same computer. With 60 plants it ran at 16 frames per second while the stems were still drawn as shapes, although about 2,600 images per frame cost almost nothing. With the stems painted once and bent in short pieces it runs at 50, and the normal garden of 19 plants at 60.
+## Update, step 2: the pictures are placed in one batch
+
+Painting once stays, but placing the pictures one by one on the 2D canvas turned out to be too slow for a full garden. It needs about 3,700 pictures per frame. The first tests lasted 2.5 seconds and showed about 50 frames per second; over 20 seconds the speed fell to 8. So `batch.js` now collects all pictures of a frame and lets the graphics chip place them in one go, on a WebGL canvas of its own that is laid over the p5.js canvas picture. p5.js and the painted petals stay as they were. Without WebGL 2 the same code draws on the 2D canvas.
+
+Measured over 20 seconds on the same computer, 1440 x 860 points, in frames per second:
+
+| Garden | One by one | In one batch |
+| --- | --- | --- |
+| 60 plants | 48, falling to 8 | 60 |
+| 60 plants, double sharpness | not measured over time | 55 to 60 |
+| 24 plants | not measured over time | 60 |
+
+Empty margins are cut off every picture, and `pace.js` lowers the sharpness of the plants when a device stays below 50 frames per second. Measure speed for at least 20 seconds.
 
 ## Considered Options
 

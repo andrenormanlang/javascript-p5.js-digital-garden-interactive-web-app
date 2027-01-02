@@ -1,5 +1,6 @@
 import { OUTLINES, body, leafColor, petalColor, plain, sheet, straightStem, tube } from "../paint/shapes.js";
 import { makeRandom, mix } from "../random.js";
+import { bareHead, loosePetal } from "./parts.js";
 import { GROUND_TILT, crown, pebbles, roots, soil } from "./base.js";
 
 const GOLDEN = 2.39996;
@@ -152,9 +153,13 @@ export function roseBase(variant) {
 
 export const rose = {
   name: "Rose",
+  depth: [0, 0.7],
+  soft: 0.5, // Woody stems droop less
   paintings: {
     flower: { count: 6, draw: roseFlower },
     bud: { count: 6, draw: roseBud },
+    bare: { count: 1, draw: () => bareHead({ radius: 4.6, color: [156, 130, 62] }) },
+    petal: { count: 3, draw: (variant) => loosePetal(petalColor({ ...COLORS[variant], lines: 0.06 }), 16, 16) },
     leaf: { count: 4, draw: roseLeaf },
     stem: { count: 3, draw: roseStem },
     base: { count: 3, draw: roseBase },
@@ -172,8 +177,9 @@ export const rose = {
         x, y: -18, angle, length, curve: -angle * random.between(0.5, 1) + random.between(-0.12, 0.12),
         look: { painting: "stem", variant: i }, width: 1 - i * 0.11, steps: 6, flex: 0.75,
         head: {
-          painting: i === 2 && random.next() < 0.6 ? "bud" : "flower",
+          painting: "flower",
           variant: color + (random.next() < 0.5 ? 3 : 0), scale: [1, 0.86, 0.8][i] * random.between(0.94, 1.06), nod: random.between(-0.2, 0.2),
+          bud: { painting: "bud", variant: color }, bare: { painting: "bare", variant: 0 }, petal: { painting: "petal", variant: color },
         },
         leaves: Array.from({ length: 6 }, (_, k) => ({
           painting: "leaf", variant: Math.floor(random.next() * 4), at: 0.14 + k * 0.125 + random.between(-0.02, 0.02),
