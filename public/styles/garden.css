@@ -1,0 +1,32 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #b7cf9b;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+#garden canvas {
+  display: block;
+  touch-action: none;
+}
+
+#hint {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  color: #34452c;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
+  font-style: italic;
+  white-space: nowrap;
+  text-shadow: 0 0 14px rgb(255 252 238 / 0.9);
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+
+#hint.gone {
+  opacity: 0;
+}
